@@ -11,6 +11,8 @@ from typing import Annotated
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
@@ -250,5 +252,22 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
             if exc.status_code not in (409, 502, 503):
                 raise
             return dict(read(case["id"]), assessment_error=exc.detail)
+
+    @api.get("/tickets")
+    def tickets_board():
+        with closing(connect()) as db:
+            rows = db.execute("""SELECT e.case_id, a.assessment, f.text AS report
+                FROM events e JOIN assessments a USING(case_id,version)
+                JOIN events f ON f.case_id=e.case_id AND f.version=1
+                WHERE e.kind='approval' ORDER BY e.rowid DESC""")
+            return [dict(ticket, case_id=row["case_id"], report=row["report"])
+                    for row in rows for ticket in json.loads(row["assessment"])["tickets"]]
+
+    web = Path(__file__).with_name("web")
+    api.mount("/assets", StaticFiles(directory=web), name="assets")
+
+    @api.get("/", include_in_schema=False)
+    def home():
+        return FileResponse(web / "index.html")
 
     return api

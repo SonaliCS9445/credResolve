@@ -44,7 +44,7 @@ GET /cases lists reports. Data persists in cases.sqlite with UTC timestamps.
 
 ## Current scope
 
-Local demo only. Actor names are self-reported and anyone with access can read or append events. Use synthetic data only. Manual decisions and automatic assessment are available. Authentication, production integrations and the frontend remain pending.
+Local demo only. Actor names are self-reported and anyone with access can read or append events. Use synthetic data only. Manual decisions and automatic assessment are available. Authentication and production integrations remain pending.
 
 Run python sandbox.py separately. Synthetic amounts are integer rupees. Only settled payments count. The partial fix passes the original case but fails on reversed payments. The reference solution passes all checks.
 
@@ -106,3 +106,16 @@ Use /docs. Each follow-up uses the latest case version, distinct from the PRD re
 Decision log update: For the prototype the original requester reviews the PRD. Actor names are self-reported, so this is a workflow demonstration without authenticated access control. Record the exact case version, options and rationale to retain agreed decisions across revisions. A change to the conflicting evidence reopens review. Approval and ticket creation share a transaction.
 
 Draft generation uses English patterns and templates even when Ollama assesses the conversation. It supports a single time or percentage metric and detects different baseline or target values and matching actions with opposing must or should rules. It can miss paraphrases and misread different roles or units. Verify the source messages, proposed scope, dependencies and acceptance criteria before approval. Ticket tracking and external tracker sync are pending.
+
+## Browser dashboard
+
+After starting Uvicorn as above, open http://127.0.0.1:8000/ in a browser. FastAPI serves the HTML, CSS and JavaScript directly. This keeps local startup to one process and avoids a separate frontend build.
+
+- Choose Investigate a bug and send the prefilled message. Reply with "North on 2026-12-01 expected 1200 got 1500". Expand the ledger evidence, failed candidate and proposed patch.
+- Start a new product idea as Sam. Follow the product demo above using the chat box. Switch the sidebar demo identity to Lee to add a competing target. Switch back to Sam and open Requirements to resolve and approve. The version is supplied automatically.
+- Open Tickets to see local tickets from all approved revisions. This board is read-only. Earlier tickets remain visible after a new revision. Use Activity for individual case events. Reload a case to pick up changes from another browser.
+
+The optional browser check needs installed Chrome, Playwright and free port 8731. It runs with a temporary database in offline mode.
+
+    .\.venv\Scripts\python.exe -m pip install playwright
+    .\.venv\Scripts\python.exe browser_check.py

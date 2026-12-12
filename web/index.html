@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CredResolve | Agent workspace</title><link rel="stylesheet" href="/assets/style.css"><script defer src="/assets/app.js"></script></head>
+<body>
+<aside>
+<div class="brand"><svg viewBox="0 0 36 36" width="33" fill="none" stroke="currentColor" stroke-width="4"><circle cx="18" cy="18" r="14" stroke-dasharray="70 18" transform="rotate(36 18 18)"/><path d="m11 18 5 5L31 8"/></svg>CredResolve</div>
+<button data-go="new" class="primary"><b>+</b> New case</button>
+<nav><button data-go="cases"><i data-icon="folder"></i>All cases <small id="count"></small></button>
+<button data-go="tickets"><i data-icon="ticket"></i>Tickets</button></nav>
+<div class="label">Recent cases</div><div id="recent"></div>
+<footer><label for="actor">Demo identity</label><input id="actor" maxlength="50" value="Sam" autocomplete="off"><small>Names are self-reported</small></footer>
+</aside>
+<main>
+<header><button id="menu" aria-label="Toggle navigation">&#9776;</button> Workspace <span>/</span> <strong id="crumb">New case</strong><small>Local sandbox</small></header>
+<div id="notice" role="status"></div>
+<section id="view"></section>
+<form id="composer"><textarea required maxlength="8000" aria-label="Case message" placeholder="Describe an issue or share a feature idea..." rows="3"></textarea>
+<div><small>Enter to send &middot; Shift + Enter for a new line</small><button class="send" aria-label="Send message"><i data-icon="send"></i></button></div></form>
+</main></body></html>
