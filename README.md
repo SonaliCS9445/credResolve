@@ -58,7 +58,7 @@ POST /cases/{case_id}/chat continues the conversation using the returned id and 
 
     {"actor":"Sam","version":2,"text":"North on 2026-12-01. Expected 1200 but saw 1500."}
 
-The latest decision contains assessment.question, missing facts, a rationale and evidence as message version numbers. For dashboard investigations the decision is followed by an investigation event. Other investigation types and draft_prd remain recommendations.
+The latest decision contains assessment.question, missing facts, a rationale and evidence as message version numbers. For dashboard investigations the decision is followed by an investigation event. Product decisions can generate a PRD. Other investigation types remain recommendations.
 
 By default offline-rules uses English keyword patterns and canned questions. It can misread negation, corrections and conflicts. It is a development baseline and does not meet the dynamic reasoning requirement alone.
 
@@ -91,3 +91,18 @@ Run the failure demonstrations from PowerShell with
 The exhaustion test substitutes a broken second candidate. The outage test interrupts validation. Both should produce escalate without a patch. Escalation is recorded locally for engineering review.
 
 Decision log update: Use a bounded set of trusted candidate functions so the demo can exercise real regression failures without executing model-generated code. This limits the resolver to the synthetic dashboard. Candidate selection and the retry policy are deterministic. The generated patch delegates to the tested function. It still requires human review.
+
+## Product demo (scenarios 2 and 4)
+
+Use /docs. Each follow-up uses the latest case version, distinct from the PRD revision number. The examples assume offline mode and a fresh case.
+
+1. POST /chat with {"actor":"Sam","text":"We need AI to improve agent productivity."}
+2. POST /cases/{case_id}/chat with {"actor":"Sam","version":2,"text":"Agents spend 10 minutes on manual notes."}
+3. Use the same chat route with {"actor":"Sam","version":4,"text":"Target 5 minutes."} Inspect the PRD at version 7. The editable draft is a proposal for review. No AI solution has been agreed.
+4. Add {"actor":"Lee","version":7,"text":"Target 3 minutes."} The new PRD at version 10 preserves both targets and blocks approval.
+5. POST /cases/{case_id}/resolve-conflict with {"actor":"Sam","version":10,"field":"target","value":"5 minutes","reason":"The pilot team agreed on five minutes."}
+6. POST /cases/{case_id}/approve with {"actor":"Sam","version":11}. The approval event contains two local tickets. Repeating approval returns 409. New input requires a fresh review. Previous approvals and tickets remain in history.
+
+Decision log update: For the prototype the original requester reviews the PRD. Actor names are self-reported, so this is a workflow demonstration without authenticated access control. Record the exact case version, options and rationale to retain agreed decisions across revisions. A change to the conflicting evidence reopens review. Approval and ticket creation share a transaction.
+
+Draft generation uses English patterns and templates even when Ollama assesses the conversation. It supports a single time or percentage metric and detects different baseline or target values and matching actions with opposing must or should rules. It can miss paraphrases and misread different roles or units. Verify the source messages, proposed scope, dependencies and acceptance criteria before approval. Ticket tracking and external tracker sync are pending.

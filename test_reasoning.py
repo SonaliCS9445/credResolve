@@ -109,7 +109,7 @@ class ChatTests(unittest.TestCase):
         case = self.chat("Agents spend 10 minutes on manual notes.", case)
         self.assertEqual(case["events"][-1]["assessment"]["missing"], ["goal"])
         case = self.chat("Target 5 minutes.", case)
-        self.assertEqual(case["next_step"], "draft_prd")
+        self.assertEqual(case["next_step"], "await_approval")
 
     def test_policy(self):
         case = self.chat("The system is not allowing agents to call after 7 PM.")

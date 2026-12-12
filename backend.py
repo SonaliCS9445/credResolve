@@ -1,6 +1,7 @@
 import json
 from investigation import investigate
 from resolution import resolve
+from product import draft, tickets
 import httpx
 from reasoning import Category, Step, assess
 import sqlite3
@@ -14,6 +15,18 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
 
+
+
+class Review(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    actor: Text
+    version: int = Field(ge=1)
+
+
+class Choice(Review):
+    field: Text
+    value: Text
+    reason: Text
 
 
 class Message(BaseModel):
@@ -38,7 +51,7 @@ def snapshot(db, case_id):
     for event in events:
         if event['assessment']:
             event['assessment'] = json.loads(event['assessment'])
-        if event["kind"] in ("investigation", "resolution"):
+        if event["kind"] in ("investigation", "resolution", "prd", "approval"):
             event[event["kind"]] = event.pop("assessment")
     if not events:
         raise HTTPException(404, "Case not found")
@@ -125,7 +138,64 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
     def decide(case_id: str, decision: Decision):
         return append(case_id, decision)
 
+    def save_product(case, actor, kind, payload, step, summary):
+        with closing(connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if snapshot(db, case["id"])["version"] != case["version"]:
+                raise HTTPException(409, "Case changed. Review the latest revision.")
+            version = case["version"] + 1
+            db.execute("""INSERT INTO events
+                (case_id, version, kind, actor, text, category, next_step)
+                VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (case["id"], version, kind, actor, summary, case["category"], step))
+            db.execute("INSERT INTO assessments VALUES (?, ?, ?)",
+                       (case["id"], version, json.dumps(payload)))
+            return snapshot(db, case["id"])
+
+    def publish_draft(case, choice=None):
+        doc = draft(case["events"], choice)
+        if doc["conflicts"]:
+            step = "resolve_conflict"
+            summary = "Resolve conflicting requirements: " + ", ".join(doc["conflicts"])
+        elif doc["open_questions"]:
+            step = "clarify"
+            summary = doc["open_questions"][0]
+        else:
+            step = "await_approval"
+            summary = f"PRD revision {doc['revision']} is ready for review."
+        return save_product(case, choice["actor"] if choice else "product", "prd", doc, step, summary)
+
+    def review(case_id, action):
+        case = read(case_id)
+        if action.actor != case["requester"]:
+            raise HTTPException(403, "Only the original requester can review this prototype")
+        latest = case["events"][-1]
+        if case["version"] != action.version or latest["kind"] != "prd":
+            raise HTTPException(409, "Review the current PRD before acting")
+        return case, latest["prd"]
+
+    @api.post("/cases/{case_id}/resolve-conflict")
+    def resolve_conflict(case_id: str, action: Choice):
+        case, doc = review(case_id, action)
+        options = doc["conflicts"].get(action.field, {})
+        if action.value not in options:
+            raise HTTPException(422, "Select one of the conflicting values")
+        return publish_draft(case, dict(**action.model_dump(), options=options))
+
+    @api.post("/cases/{case_id}/approve")
+    def approve(case_id: str, action: Review):
+        case, doc = review(case_id, action)
+        if doc["open_questions"] or doc["conflicts"] or case["next_step"] != "await_approval":
+            raise HTTPException(409, "Resolve open questions and conflicts first")
+        payload = dict(prd_version=case["version"], revision=doc["revision"],
+                       tickets=tickets(case_id, doc))
+        return save_product(case, action.actor, "approval", payload, "track_tickets",
+                            f"Approved revision {doc['revision']} and created local tickets.")
+
+
     def run_resolution(case):
+        if case["next_step"] == "draft_prd" and case["category"] in ("feature", "enhancement"):
+            return publish_draft(case)
         if case["next_step"] != "propose_fix":
             return case
         version = case["version"]
