@@ -19,14 +19,31 @@ The original requester can reject the result and reopen the case.
 - Let the model select the next question or tool from evidence. A fixed questionnaire would fail on unseen requests. Enforce permissions and approval gates in code because model outputs can be wrong.
 - Start with synthetic data and deterministic regression checks. Live customer data is unnecessary to reproduce an aggregation defect. The sandbox tests measure software behavior only. Agent evaluations will need separate conversation traces.
 
+- Store each case as ordered events. A message triggers reassessment while retaining the last classification. SQLite serializes writes and the API rejects stale versions. Reading the entire history is acceptable for short demo conversations but will need pagination for long cases.
+
+## Local setup
+
+Tested on Python 3.14 in PowerShell. From the repository root run
+
+    python -m venv .venv
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\.venv\Scripts\python.exe -m unittest discover -v
+    .\.venv\Scripts\python.exe -m uvicorn backend:create_app --factory --host 127.0.0.1
+
+Open http://127.0.0.1:8000/docs and try POST /cases with
+
+    {"actor":"Sam","text":"Calls fail after 7 PM"}
+
+Use the returned id in POST /cases/{case_id}/decisions with
+
+    {"version":1,"actor":"Reviewer","text":"Check the tenant cutoff before assuming a defect","category":"unknown","next_step":"investigate"}
+
+POST /cases/{case_id}/messages accepts actor, text and the latest version.
+On HTTP 409 fetch GET /cases/{case_id} and reconcile changes before retrying.
+GET /cases lists reports. Data persists in cases.sqlite with UTC timestamps.
+
 ## Current scope
 
-Only the standalone sandbox is implemented. Run with Python 3.10+ from this folder.
+Local demo only. Actor names are self-reported and anyone with access can read or append events. Use synthetic data only. Decisions are supplied manually. Authentication, AI reasoning, tool execution and the frontend remain pending.
 
-    python sandbox.py
-    python -m unittest discover -v
-
-Synthetic amounts are integer rupees. A collection counts only when settled.
-Compare the original calculation, a partial correction and a reference solution.
-The partial correction matches the reported case but fails on reversed payments.
-These examples are fixtures for future tool integration. No model selects or writes fixes yet.
+Run python sandbox.py separately. Synthetic amounts are integer rupees. Only settled payments count. The partial fix passes the original case but fails on reversed payments. The reference solution passes all checks.
