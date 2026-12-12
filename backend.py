@@ -1,3 +1,4 @@
+import os
 import json
 from investigation import investigate
 from resolution import resolve
@@ -81,7 +82,9 @@ def snapshot(db, case_id):
                 next_step=events[-1]["next_step"], events=events, tickets=active_tickets(events))
 
 
-def create_app(path=Path(__file__).with_name("cases.sqlite")):
+def create_app(path=None):
+    if path is None:
+        path = os.getenv("CRED_DATABASE") or Path(__file__).with_name("cases.sqlite")
     api = FastAPI(title="CredResolve local prototype")
 
     def connect():

@@ -31,6 +31,7 @@ def run():
         row = dict(name=name, expected_category=category, expected_step=step)
         try:
             raw = Assessment(**cache[name]["raw"]) if cache else llama_model(events)
+            row["usage"] = cache[name].get("usage", {}) if cache else raw._usage
             row["raw"] = raw.model_dump()
             final = reconcile(events, raw)
             row["final"] = final.model_dump()

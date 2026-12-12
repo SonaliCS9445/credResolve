@@ -3,6 +3,11 @@
     "name": "dashboard",
     "expected_category": "bug",
     "expected_step": "clarify",
+    "usage": {
+      "prompt_tokens": 183,
+      "completion_tokens": 112,
+      "total_tokens": 295
+    },
     "raw": {
       "category": "bug",
       "next_step": "clarify",
@@ -34,16 +39,21 @@
     "intervention": "Ask only the first clarification.",
     "raw_pass": true,
     "final_pass": true,
-    "seconds": 10.43
+    "seconds": 5.34
   },
   {
     "name": "reproduction",
     "expected_category": "bug",
     "expected_step": "investigate",
+    "usage": {
+      "prompt_tokens": 226,
+      "completion_tokens": 91,
+      "total_tokens": 317
+    },
     "raw": {
       "category": "bug",
       "next_step": "investigate",
-      "rationale": "The collection dashboard is showing incorrect numbers, as evidenced by message 3 on version 3.",
+      "rationale": "The collection dashboard is showing incorrect numbers, as evidenced by message 3 on 2026-12-01 where expected 1200 got 1500.",
       "evidence": [
         1,
         3
@@ -54,7 +64,7 @@
     "final": {
       "category": "bug",
       "next_step": "investigate",
-      "rationale": "The collection dashboard is showing incorrect numbers, as evidenced by message 3 on version 3.",
+      "rationale": "The collection dashboard is showing incorrect numbers, as evidenced by message 3 on 2026-12-01 where expected 1200 got 1500.",
       "evidence": [
         1,
         3
@@ -65,12 +75,17 @@
     "intervention": null,
     "raw_pass": true,
     "final_pass": true,
-    "seconds": 5.44
+    "seconds": 4.98
   },
   {
     "name": "product",
     "expected_category": "feature",
     "expected_step": "clarify",
+    "usage": {
+      "prompt_tokens": 182,
+      "completion_tokens": 102,
+      "total_tokens": 284
+    },
     "raw": {
       "category": "feature",
       "next_step": "clarify",
@@ -102,12 +117,17 @@
     "intervention": null,
     "raw_pass": true,
     "final_pass": true,
-    "seconds": 8.29
+    "seconds": 4.69
   },
   {
     "name": "draft",
     "expected_category": "feature",
     "expected_step": "draft_prd",
+    "usage": {
+      "prompt_tokens": 242,
+      "completion_tokens": 107,
+      "total_tokens": 349
+    },
     "raw": {
       "category": "feature",
       "next_step": "draft_prd",
@@ -135,12 +155,17 @@
     "intervention": null,
     "raw_pass": true,
     "final_pass": true,
-    "seconds": 6.83
+    "seconds": 4.64
   },
   {
     "name": "restriction",
     "expected_category": "unknown",
     "expected_step": "clarify",
+    "usage": {
+      "prompt_tokens": 187,
+      "completion_tokens": 114,
+      "total_tokens": 301
+    },
     "raw": {
       "category": "unknown",
       "next_step": "clarify",
@@ -168,12 +193,17 @@
     "intervention": null,
     "raw_pass": true,
     "final_pass": true,
-    "seconds": 8.17
+    "seconds": 5.31
   },
   {
     "name": "policy",
     "expected_category": "operational",
     "expected_step": "investigate",
+    "usage": {
+      "prompt_tokens": 212,
+      "completion_tokens": 71,
+      "total_tokens": 283
+    },
     "raw": {
       "category": "operational",
       "next_step": "investigate",
@@ -199,12 +229,17 @@
     "intervention": null,
     "raw_pass": true,
     "final_pass": true,
-    "seconds": 5.58
+    "seconds": 3.2
   },
   {
     "name": "new_issue",
     "expected_category": "bug",
     "expected_step": "clarify",
+    "usage": {
+      "prompt_tokens": 157,
+      "completion_tokens": 111,
+      "total_tokens": 268
+    },
     "raw": {
       "category": "unknown",
       "next_step": "verify",
@@ -230,6 +265,6 @@
     "intervention": "An unclassified report has no resolution to verify.",
     "raw_pass": false,
     "final_pass": false,
-    "seconds": 17.04
+    "seconds": 5.21
   }
 ]

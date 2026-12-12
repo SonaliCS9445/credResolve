@@ -12,6 +12,7 @@ Step = Literal["clarify", "investigate", "draft_prd", "escalate", "verify"]
 
 
 class Assessment(BaseModel):
+    _usage: dict = PrivateAttr(default_factory=dict)
     _audit: dict = PrivateAttr(default_factory=dict)
     model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
     category: Category
@@ -77,7 +78,11 @@ context. For all other actions set question to null and missing to []."""
     response = httpx.post("http://127.0.0.1:8091/v1/chat/completions",
                           json=payload, timeout=90, trust_env=False)
     response.raise_for_status()
-    return Assessment.model_validate_json(response.json()["choices"][0]["message"]["content"])
+    body = response.json()
+    answer = Assessment.model_validate_json(body["choices"][0]["message"]["content"])
+    answer._usage = {k: body.get("usage", {}).get(k) for k in
+                     ("prompt_tokens", "completion_tokens", "total_tokens")}
+    return answer
 
 
 def offline(messages):
@@ -148,7 +153,7 @@ def reconcile(events, raw):
     if result.question and result.question.count("?") > 1:
         result = result.model_copy(update=dict(question=result.question.split("?")[0] + "?"))
         reason = "Ask only the first clarification."
-    result._audit = dict(raw=raw.model_dump(), intervention=reason)
+    result._audit = dict(raw=raw.model_dump(), intervention=reason, usage=raw._usage)
     return result
 
 

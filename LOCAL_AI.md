@@ -39,7 +39,7 @@ on disagreement. See Assessment details for raw output and interventions.
 This can preserve errors in the rules. No paid inference service is required.
 
 Six of seven synthetic intake snapshots matched the expected category, next
-step and presence of a question and missing facts. Median request time was 8.17 s.
+step and presence of a question and missing facts. Median request time was 4.98 s.
 These development cases informed prompt changes. They do not measure general
 accuracy, semantic question quality or autonomous tool completion. The blank
 invoice case remained unknown. A replayed guard now asks for clarification
