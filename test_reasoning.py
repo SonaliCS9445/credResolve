@@ -31,8 +31,52 @@ class ChatTests(unittest.TestCase):
         case = self.chat("The collection dashboard is showing incorrect numbers.")
         self.assertEqual(case["next_step"], "clarify")
         case = self.chat("North on 2026-12-01. Expected 1200 but got 1500.", case)
+        self.assertEqual(case["next_step"], "propose_fix")
+        self.assertEqual(case["events"][-2]["assessment"]["evidence"], [1, 3])
+
+        finding = case["events"][-1]["investigation"]
+        self.assertEqual(finding["effect_of_removal"], {"pending": 300})
+        url = "/cases/" + case["id"]
+        self.assertEqual(self.client.get(url).json(), case)
+        self.assertEqual(self.client.post(url + "/assess").json(), case)
+
+    def test_investigation_outcomes(self):
+        for example, outcome in [
+            ("North 2026-12-02 expected 500 got 700", "reproduced"),
+            ("South 2026-12-01 expected 700 got 700", "not_reproduced"),
+            ("South 2026-12-02 expected 500 got 700", "no_records"),
+            ("North 2026-12-01 expected 1200 saw 1700", "report_mismatch"),
+            ("North and South 2026-12-01 expected 1200", "ambiguous_scope"),
+            ("North 2026-12-01 expected 1200 or expected 1500", "conflicting_totals"),
+        ]:
+            with self.subTest(example=example):
+                case = self.chat("Collection dashboard wrong. " + example)
+                finding = case["events"][-1]["investigation"]
+                self.assertEqual(finding["status"], outcome)
+                if outcome == "reproduced":
+                    self.assertEqual(finding["effect_of_removal"], {"reversed": 200})
+                else:
+                    self.assertEqual(case["next_step"], "clarify")
+
+    def test_corrected_scope(self):
+        case = self.chat("Collection dashboard wrong North and South 2026-12-01 expected 1200")
+        self.assertEqual(self.chat("Unsure", case)["next_step"], "escalate")
+        case = self.chat("Correction: North 2026-12-01 expected 1,200 saw 1,500",
+                         self.client.get("/cases/" + case["id"]).json())
+        self.assertEqual(case["next_step"], "propose_fix")
+        self.assertEqual(case["events"][-1]["investigation"]["reported_actual"], [1500])
+
+    def test_unrelated_bug(self):
+        case = self.chat("Email failed for North on 2026-12-01. Expected a receipt.")
         self.assertEqual(case["next_step"], "investigate")
-        self.assertEqual(case["events"][-1]["assessment"]["evidence"], [1, 3])
+        self.assertEqual(case["version"], 2)
+
+    def test_sandbox_retry(self):
+        with patch("sandbox.records", side_effect=RuntimeError):
+            case = self.chat("Collection dashboard wrong North 2026-12-01 expected 1200")
+        self.assertEqual(case["version"], 1)
+        case = self.client.post("/cases/" + case["id"] + "/assess").json()
+        self.assertEqual(case["next_step"], "propose_fix")
 
     def test_requirement(self):
         case = self.chat("We need AI to improve agent productivity.")
@@ -66,4 +110,3 @@ class ChatTests(unittest.TestCase):
             self.assertEqual(self.client.post(url).status_code, status)
         self.assertEqual(self.client.post(url).json()["version"], 2)
         self.assertEqual(post.call_count, 3)
-

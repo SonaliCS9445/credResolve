@@ -44,7 +44,7 @@ GET /cases lists reports. Data persists in cases.sqlite with UTC timestamps.
 
 ## Current scope
 
-Local demo only. Actor names are self-reported and anyone with access can read or append events. Use synthetic data only. Manual decisions and automatic assessment are available. Authentication, tool execution and the frontend remain pending.
+Local demo only. Actor names are self-reported and anyone with access can read or append events. Use synthetic data only. Manual decisions and automatic assessment are available. Authentication, production integrations and the frontend remain pending.
 
 Run python sandbox.py separately. Synthetic amounts are integer rupees. Only settled payments count. The partial fix passes the original case but fails on reversed payments. The reference solution passes all checks.
 
@@ -58,7 +58,7 @@ POST /cases/{case_id}/chat continues the conversation using the returned id and 
 
     {"actor":"Sam","version":2,"text":"North on 2026-12-01. Expected 1200 but saw 1500."}
 
-The latest decision contains assessment.question, missing facts, a rationale and evidence as message version numbers. Investigate and draft_prd are recommendations only.
+The latest decision contains assessment.question, missing facts, a rationale and evidence as message version numbers. For dashboard investigations the decision is followed by an investigation event. Other investigation types and draft_prd remain recommendations.
 
 By default offline-rules uses English keyword patterns and canned questions. It can misread negation, corrections and conflicts. It is a development baseline and does not meet the dynamic reasoning requirement alone.
 
@@ -67,3 +67,13 @@ For model-generated questions set $env:CRED_OLLAMA_MODEL to an installed model n
 ## Decision log update
 
 Chat saves the message before inference so interruptions cannot lose the report. A failed chat assessment returns the saved case with assessment_error. Retry POST /cases/{case_id}/assess without resending the message. The service never silently switches a configured model to offline rules. Schema and citation checks reject malformed answers and unknown message references, but cannot prove a cited message supports a claim. Repeated identical questions trigger review. Semantic repetition can still slip through.
+
+## Collections investigation
+
+Try the two chat requests above. Read the final event's investigation field and use the returned case version for further messages. On North, 2026-12-01 the sandbox shows INR 1500 against INR 1200 settled. Removing pending payments reduces the displayed amount by INR 300. On North, 2026-12-02 reversed payments explain INR 200. The next step propose_fix indicates a reproduced discrepancy. No patch is applied.
+
+Only a bug assessment requesting investigation with "collection dashboard" or "collections dashboard" in user messages activates this tool. It recognizes North or South, ISO dates and simple labeled whole-rupee amounts such as "expected 1200 saw 1500". Unrecognized amounts may be omitted. Findings describe only the synthetic records. No production logs, external APIs or customer data are queried.
+
+If details conflict, send a complete replacement example such as "Correction: North 2026-12-01 expected 1200 saw 1500". Earlier examples remain in the history. An identical clarification triggers escalation for human review. This is a state change only.
+
+The application runs a fixed read-only calculation after assessment and records both events atomically. This keeps arithmetic independently testable and prevents model output from selecting arbitrary code. A tool outage leaves the message available for retry through /assess.
