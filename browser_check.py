@@ -44,9 +44,28 @@ def exercise(page):
     page.locator(".conflict button").click()
     page.locator("#approve").click()
     page.locator("article.approval").wait_for()
-    page.locator("[data-go=tickets]").click()
+    page.locator("nav [data-go=tickets]").click()
     page.locator(".grid article").first.wait_for()
     assert page.locator(".grid article").count() == 2
+    def update(operation, status):
+        card = page.locator(".grid article").first
+        card.locator("select").select_option(operation)
+        if operation == "assign":
+            card.locator("[name=owner]").fill("Sam")
+        card.locator("[name=note]").fill("Verified demo outcome")
+        card.get_by_text("Save update").click()
+        page.locator('main[aria-busy="false"]').wait_for()
+        assert card.locator(".badge").text_content() == status
+
+    update("assign", "open")
+    update("start", "in progress")
+    update("block", "blocked")
+    page.locator("[data-go=follow-ups]").click()
+    page.get_by_text("Unblock Implement pilot", exact=False).first.wait_for()
+    page.locator("nav [data-go=tickets]").click()
+    update("start", "in progress")
+    update("deliver", "delivered")
+    update("reopen", "reopened")
     page.set_viewport_size({"width":390, "height":844})
     page.locator("#menu").click()
     page.locator("[data-go=cases]").click()
@@ -77,7 +96,7 @@ if __name__ == "__main__":
         try:
             exercise(page)
         except Exception:
-            print(page.locator("body").inner_text()[-700:])
+            print(page.locator("body").inner_text()[-700:].encode("ascii","replace").decode())
             raise
         finally:
             browser.close()

@@ -7,7 +7,8 @@ from reasoning import Category, Step, assess
 import sqlite3
 from contextlib import closing
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
+from ownership import active_tickets, change, reminders
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
@@ -23,6 +24,12 @@ class Review(BaseModel):
     model_config = ConfigDict(extra="forbid")
     actor: Text
     version: int = Field(ge=1)
+
+
+class TicketAction(Review):
+    operation: Literal["assign", "start", "block", "deliver", "accept", "reopen"]
+    owner: Text | None = None
+    note: Text
 
 
 class Choice(Review):
@@ -53,14 +60,14 @@ def snapshot(db, case_id):
     for event in events:
         if event['assessment']:
             event['assessment'] = json.loads(event['assessment'])
-        if event["kind"] in ("investigation", "resolution", "prd", "approval"):
+        if event["kind"] in ("investigation", "resolution", "prd", "approval", "ticket"):
             event[event["kind"]] = event.pop("assessment")
     if not events:
         raise HTTPException(404, "Case not found")
     decision = next((e for e in reversed(events) if e["kind"] == "decision"), None)
     return dict(id=case_id, version=len(events), requester=events[0]["actor"],
                 category=decision["category"] if decision else "unknown",
-                next_step=events[-1]["next_step"], events=events)
+                next_step=events[-1]["next_step"], events=events, tickets=active_tickets(events))
 
 
 def create_app(path=Path(__file__).with_name("cases.sqlite")):
@@ -253,16 +260,30 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
                 raise
             return dict(read(case["id"]), assessment_error=exc.detail)
 
+    def all_snapshots():
+        with closing(connect()) as db:
+            db.execute("BEGIN")
+            for row in db.execute("SELECT case_id FROM events WHERE version=1 ORDER BY rowid DESC"):
+                yield snapshot(db, row["case_id"])
+
     @api.get("/tickets")
     def tickets_board():
-        with closing(connect()) as db:
-            rows = db.execute("""SELECT e.case_id, a.assessment, f.text AS report
-                FROM events e JOIN assessments a USING(case_id,version)
-                JOIN events f ON f.case_id=e.case_id AND f.version=1
-                WHERE e.kind='approval' ORDER BY e.rowid DESC""")
-            return [dict(ticket, case_id=row["case_id"], report=row["report"])
-                    for row in rows for ticket in json.loads(row["assessment"])["tickets"]]
+        return [dict(t, case_id=c["id"], report=c["events"][0]["text"],
+                     requester=c["requester"], version=c["version"])
+                for c in all_snapshots() for t in c["tickets"]]
 
+    @api.get("/follow-ups")
+    def follow_ups(actor: str):
+        tasks = [t for c in all_snapshots() for t in reminders(c) if t["actor"] == actor.strip()]
+        return sorted(tasks, key=lambda t: (not t["attention"], t["due"]))
+
+    @api.post("/cases/{case_id}/tickets/{ticket_id}")
+    def update_ticket(case_id: str, ticket_id: str, action: TicketAction):
+        case = read(case_id)
+        if action.version != case["version"]:
+            raise HTTPException(409, "Reload the ticket before updating it")
+        update, step, summary = change(case, ticket_id, action)
+        return save_product(case, action.actor, "ticket", update, step, summary)
     web = Path(__file__).with_name("web")
     api.mount("/assets", StaticFiles(directory=web), name="assets")
 

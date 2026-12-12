@@ -5,7 +5,7 @@ const label = s => esc(s).replaceAll('_',' ')
 const badge = s => `<span class="badge">${label(s)}</span>`
 const list = items => '<ul>'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'
 const details = (title,obj) => `<details><summary>${esc(title)}</summary><pre>${esc(typeof obj==='string'?obj:JSON.stringify(obj,null,2))}</pre></details>`
-const icons = {folder:'M3 6h7l2 2h9v12H3z',ticket:'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M15 5v14',send:'M12 20V4m-7 7 7-7 7 7',chart:'M4 19V5m0 14h16M8 15v-4m5 4V6m5 9V9',spark:'M10 3Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 3M19 2v6m-3-3h6'}
+const icons = {bell:'M5 17h14l-2-4V9a5 5 0 0 0-10 0v4z M10 20h4',folder:'M3 6h7l2 2h9v12H3z',ticket:'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M15 5v14',send:'M12 20V4m-7 7 7-7 7 7',chart:'M4 19V5m0 14h16M8 15v-4m5 4V6m5 9V9',spark:'M10 3Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 3M19 2v6m-3-3h6'}
 function drawIcons(){
   document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[el.dataset.icon]}"/></svg>`)
 }
@@ -13,7 +13,7 @@ let cases=[], current=null, page='new', tab='Conversation', busy=false, search='
 const drafts = new Map()
 const examples = ['The collection dashboard is showing incorrect numbers.','We need AI to improve agent productivity.']
 actor.value=localStorage.getItem('demoActor')||'Sam'
-actor.onchange=()=>{ localStorage.setItem('demoActor',actor.value.trim()); if(current) renderCase() }
+actor.onchange=()=>{ localStorage.setItem('demoActor',actor.value.trim()); if(current) renderCase(); if(page==="tickets"||page==="follow-ups")work(()=>go(page));else refreshInbox() }
 async function api(url,data){
   const res=await fetch(url,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await res.json()
@@ -31,6 +31,7 @@ async function work(fn){
   finally{busy=false;$('main').setAttribute('aria-busy','false')}
 }
 function sidebar(){
+  refreshInbox()
   $('#count').textContent=cases.length
   $('#recent').innerHTML=cases.slice(0,12).map(c=>`<button data-go="${c.id}" title="${esc(c.report)}">${esc(c.report)}</button>`).join('')||'<p>No cases yet</p>'
   document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('selected',b.dataset.go===page && page!=='new'))
@@ -49,8 +50,51 @@ function caseRows(){
   const rows=cases.filter(c=>(c.report+' '+c.requester+' '+c.next_step).toLowerCase().includes(search.toLowerCase()))
   $('#rows').innerHTML=rows.map(c=>`<button class="item" data-go="${c.id}"><span>${esc(c.report)}<br><small>${esc(c.requester)} &middot; v${c.version}</small></span>${badge(c.next_step)}</button>`).join('')||'<p class="empty">No matching cases.</p>'
 }
+const inboxUrl=()=>'/follow-ups?actor='+encodeURIComponent(actor.value.trim())
+function inbox(tasks){
+  $('#pending').textContent=tasks.filter(t=>t.attention).length||''
+  if(page!=='follow-ups')return
+  view.innerHTML='<h1>Follow-ups</h1><p>For '+esc(actor.value.trim())+' &middot; Checked every minute</p>'+
+    (tasks.map(t=>`<button class="item" data-go="${t.case_id}"><span>${esc(t.title)}<br><small>${esc(t.report.slice(0,90))} &middot; ${esc(new Date(t.due).toLocaleString())}</small></span>${badge(t.overdue?'overdue':t.attention?'action needed':'upcoming')}</button>`).join('')||'<p>No pending follow-ups.</p>')
+}
+async function refreshInbox(){
+  const url=inboxUrl()
+  try{const tasks=await api(url);if(url===inboxUrl())inbox(tasks)}
+  catch{ $('#pending').textContent='?' }
+}
+setInterval(refreshInbox,60000)
+function ticketControls(t){
+  if(t.paused)return '<p>Updates paused while the case is under review.</p>'
+  const who=actor.value.trim(), opts=[]
+  if(who===t.requester){
+    if(!['accepted','delivered'].includes(t.status))opts.push(['assign',t.owner?'Reassign':'Assign owner'])
+    if(t.status==='delivered'&&!t.waiting_for)opts.push(['accept','Confirm outcome'])
+    if(['delivered','accepted'].includes(t.status))opts.push(['reopen','Reopen'])
+  }
+  if(who===t.owner){
+    if(['open','blocked','reopened'].includes(t.status)&&!t.waiting_for)opts.push(['start','Start or resume'])
+    if(['open','in_progress','reopened'].includes(t.status))opts.push(['block','Report blocker'])
+    if(t.status==='in_progress'&&!t.waiting_for)opts.push(['deliver','Submit for verification'])
+  }
+  if(!opts.length)return ''
+  return `<form class="ticket-update" data-case="${t.case_id}" data-ticket="${esc(t.id)}" data-version="${t.version}">
+  <select aria-label="Ticket action" name="operation">${opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
+  <input name="owner" placeholder="Owner name" aria-label="Owner name" maxlength="50" ${opts[0][0]==='assign'?'required':'hidden disabled'}>
+  <input name="note" placeholder="Reason, blocker or outcome evidence" aria-label="Update note" required maxlength="2000">
+  <button class="solid">Save update</button></form>`
+}
 function ticket(t){
-  return `<article>${badge(t.status)}<h3>${esc(t.title)}</h3><small>Revision ${t.revision} &middot; ${esc(t.id.slice(-8))}</small><p>${esc(t.description)}</p>${list(t.acceptance_criteria)}${t.report?`<button data-go="${t.case_id}">Open case &rarr; ${esc(t.report.slice(0,60))}</button>`:''}</article>`
+  return `<article>${badge(t.status)}<h3>${esc(t.title)}</h3><small>Revision ${t.revision} &middot; ${esc(t.id.slice(-8))}</small><p>${esc(t.description)}</p>${list(t.acceptance_criteria)}
+  ${t.report?`<p>Owner <b>${esc(t.owner||'Unassigned')}</b> &middot; Requested by ${esc(t.requester)}</p>
+  ${t.waiting_for?`<p>Waiting for ${esc(t.waiting_for)}</p>`:''}
+  ${t.note?`<p>Latest update &middot; ${esc(t.note)}</p>`:''}
+  ${ticketControls(t)}<button data-go="${t.case_id}">Open case &rarr; ${esc(t.report.slice(0,60))}</button>`:''}</article>`
+}
+view.onchange=e=>{
+  if(e.target.name!=='operation')return
+  const field=e.target.form.elements.owner
+  field.hidden=field.disabled=e.target.value!=='assign'
+  field.required=!field.disabled
 }
 function timeline(e){
   let extra=''
@@ -65,7 +109,7 @@ function timeline(e){
   }
   if(e.assessment)extra=details('Assessment details',e.assessment)
   if(e.prd)extra='<button data-tab="Requirements">Review requirements &rarr;</button>'
-  if(e.approval)extra=e.approval.tickets.map(ticket).join('')
+  if(e.approval)extra='<button data-go="tickets">Manage tickets &rarr;</button>'+details('Tickets at approval',e.approval.tickets)
   return `<article class="${e.kind}"><small>${esc(e.actor)} &middot; ${label(e.kind)} &middot; v${e.version} &middot; ${esc(e.created_at)} UTC</small><p>${esc(e.text)}</p>${extra}</article>`
 }
 function requirements(){
@@ -104,7 +148,7 @@ function showCase(c,selected='Conversation'){
 async function go(dest){
   drafts.set(page,input.value)
   const rows=await api('/cases')
-  const data=dest==='tickets'?await api('/tickets'):['new','cases'].includes(dest)?null:await api('/cases/'+dest)
+  const data=dest==='follow-ups'?await api(inboxUrl()):dest==='tickets'?await api('/tickets'):['new','cases'].includes(dest)?null:await api('/cases/'+dest)
   cases=rows;page=dest;current=null;input.value=drafts.get(dest)||''
   form.hidden=dest!=='new'
   $('main').scrollTop=0
@@ -114,9 +158,11 @@ async function go(dest){
     $('#crumb').textContent='Cases'
     view.innerHTML='<h1>All cases</h1><input id="search" aria-label="Search cases" placeholder="Search cases or requesters"><div id="rows"></div>'
     search='';$('#search').oninput=e=>{search=e.target.value;caseRows()};caseRows()
+  }else if(dest==='follow-ups'){
+    $('#crumb').textContent='Follow-ups';inbox(data)
   }else if(dest==='tickets'){
     $('#crumb').textContent='Tickets'
-    view.innerHTML='<h1>Engineering tickets</h1><p>Open work from approved revisions &middot; '+data.length+'</p><div class="grid">'+(data.map(ticket).join('')||'<p>Approve a PRD to create tickets.</p>')+'</div>'
+    view.innerHTML='<h1>Engineering tickets</h1><p>Current approved tickets &middot; '+data.length+'</p><div class="grid">'+(data.map(ticket).join('')||'<p>Approve a PRD to create tickets.</p>')+'</div>'
   }else showCase(data)
   sidebar()
 }
@@ -136,6 +182,13 @@ input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDe
 view.onsubmit=e=>{
   e.preventDefault()
   const data=Object.fromEntries(new FormData(e.target))
+  if(e.target.classList.contains('ticket-update')){
+    const info=e.target.dataset
+    return work(async()=>{
+      await api('/cases/'+info.case+'/tickets/'+info.ticket,{...data,actor:actor.value.trim(),version:Number(info.version)})
+      await go('tickets')
+    })
+  }
   action('resolve-conflict',{...data,field:e.target.dataset.field})
 }
 document.onclick=e=>{
@@ -151,4 +204,3 @@ document.onclick=e=>{
 }
 drawIcons()
 work(()=>go('new'))
-
