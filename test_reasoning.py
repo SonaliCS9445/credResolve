@@ -31,14 +31,40 @@ class ChatTests(unittest.TestCase):
         case = self.chat("The collection dashboard is showing incorrect numbers.")
         self.assertEqual(case["next_step"], "clarify")
         case = self.chat("North on 2026-12-01. Expected 1200 but got 1500.", case)
-        self.assertEqual(case["next_step"], "propose_fix")
-        self.assertEqual(case["events"][-2]["assessment"]["evidence"], [1, 3])
+        self.assertEqual(case["next_step"], "review_fix")
+        self.assertEqual(case["events"][-3]["assessment"]["evidence"], [1, 3])
 
-        finding = case["events"][-1]["investigation"]
+        finding = next(e["investigation"] for e in reversed(case["events"]) if e["kind"] == "investigation")
         self.assertEqual(finding["effect_of_removal"], {"pending": 300})
         url = "/cases/" + case["id"]
         self.assertEqual(self.client.get(url).json(), case)
         self.assertEqual(self.client.post(url + "/assess").json(), case)
+
+        report = case["events"][-1]["resolution"]
+        first, second = report["attempts"]
+        self.assertFalse(first["passed"])
+        self.assertEqual(first["replay_actual"], 1200)
+        self.assertEqual(first["counterexample_statuses"], ["reversed"])
+        self.assertEqual(first["failures"][0]["actual"], 700)
+        self.assertTrue(second["passed"])
+        self.assertIn("+    return settled_only(rows)", report["patch"])
+
+    def test_exhaustion(self):
+        with patch("sandbox.settled_only", return_value=0):
+            case = self.chat("Collection dashboard wrong North 2026-12-01 expected 1200")
+        report = case["events"][-1]["resolution"]
+        self.assertEqual(case["next_step"], "escalate")
+        self.assertNotIn("patch", report)
+        self.assertEqual(len(report["attempts"]), 2)
+        self.assertTrue(all(a["failures"] for a in report["attempts"]))
+
+    def test_validation_outage(self):
+        with patch("sandbox.validate", side_effect=RuntimeError):
+            case = self.chat("Collection dashboard wrong North 2026-12-01 expected 1200")
+        self.assertEqual(case["next_step"], "escalate")
+        report = case["events"][-1]["resolution"]
+        self.assertEqual(report["attempts"][0]["error"], "RuntimeError")
+        self.assertNotIn("patch", report)
 
     def test_investigation_outcomes(self):
         for example, outcome in [
@@ -51,7 +77,7 @@ class ChatTests(unittest.TestCase):
         ]:
             with self.subTest(example=example):
                 case = self.chat("Collection dashboard wrong. " + example)
-                finding = case["events"][-1]["investigation"]
+                finding = next(e["investigation"] for e in reversed(case["events"]) if e["kind"] == "investigation")
                 self.assertEqual(finding["status"], outcome)
                 if outcome == "reproduced":
                     self.assertEqual(finding["effect_of_removal"], {"reversed": 200})
@@ -63,8 +89,8 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(self.chat("Unsure", case)["next_step"], "escalate")
         case = self.chat("Correction: North 2026-12-01 expected 1,200 saw 1,500",
                          self.client.get("/cases/" + case["id"]).json())
-        self.assertEqual(case["next_step"], "propose_fix")
-        self.assertEqual(case["events"][-1]["investigation"]["reported_actual"], [1500])
+        self.assertEqual(case["next_step"], "review_fix")
+        self.assertEqual(next(e["investigation"] for e in reversed(case["events"]) if e["kind"] == "investigation")["reported_actual"], [1500])
 
     def test_unrelated_bug(self):
         case = self.chat("Email failed for North on 2026-12-01. Expected a receipt.")
@@ -76,7 +102,7 @@ class ChatTests(unittest.TestCase):
             case = self.chat("Collection dashboard wrong North 2026-12-01 expected 1200")
         self.assertEqual(case["version"], 1)
         case = self.client.post("/cases/" + case["id"] + "/assess").json()
-        self.assertEqual(case["next_step"], "propose_fix")
+        self.assertEqual(case["next_step"], "review_fix")
 
     def test_requirement(self):
         case = self.chat("We need AI to improve agent productivity.")

@@ -1,5 +1,6 @@
 import json
 from investigation import investigate
+from resolution import resolve
 import httpx
 from reasoning import Category, Step, assess
 import sqlite3
@@ -37,8 +38,8 @@ def snapshot(db, case_id):
     for event in events:
         if event['assessment']:
             event['assessment'] = json.loads(event['assessment'])
-        if event["kind"] == "investigation":
-            event["investigation"] = event.pop("assessment")
+        if event["kind"] in ("investigation", "resolution"):
+            event[event["kind"]] = event.pop("assessment")
     if not events:
         raise HTTPException(404, "Case not found")
     decision = next((e for e in reversed(events) if e["kind"] == "decision"), None)
@@ -124,11 +125,29 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
     def decide(case_id: str, decision: Decision):
         return append(case_id, decision)
 
+    def run_resolution(case):
+        if case["next_step"] != "propose_fix":
+            return case
+        version = case["version"]
+        report = resolve(case["events"][-1]["investigation"], version)
+        with closing(connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            current = snapshot(db, case["id"])
+            if current["version"] != version:
+                return current
+            db.execute("""INSERT INTO events
+                (case_id, version, kind, actor, text, category, next_step)
+                VALUES (?, ?, 'resolution', 'sandbox', ?, ?, ?)""",
+                (case["id"], version + 1, report["summary"], case["category"], report["next_step"]))
+            db.execute("INSERT INTO assessments VALUES (?, ?, ?)",
+                       (case["id"], version + 1, json.dumps(report)))
+            return snapshot(db, case["id"])
+
     @api.post("/cases/{case_id}/assess")
     def evaluate(case_id: str):
         case = read(case_id)
         if case["next_step"] != "assess":
-            return case
+            return run_resolution(case)
         try:
             result, engine = assess(case["events"])
         except httpx.HTTPError as exc:
@@ -144,7 +163,7 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
             finding = investigate(case["events"], result)
         except (OSError, RuntimeError) as exc:
             raise HTTPException(503, "Sandbox unavailable. Retry assessment later.") from exc
-        return append(case_id, event, result, finding)
+        return run_resolution(append(case_id, event, result, finding))
 
     @api.post("/chat")
     def start_chat(message: Message):

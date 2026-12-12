@@ -70,10 +70,24 @@ Chat saves the message before inference so interruptions cannot lose the report.
 
 ## Collections investigation
 
-Try the two chat requests above. Read the final event's investigation field and use the returned case version for further messages. On North, 2026-12-01 the sandbox shows INR 1500 against INR 1200 settled. Removing pending payments reduces the displayed amount by INR 300. On North, 2026-12-02 reversed payments explain INR 200. The next step propose_fix indicates a reproduced discrepancy. No patch is applied.
+Try the two chat requests above. Read the investigation event's investigation field and use the returned case version for further messages. On North, 2026-12-01 the sandbox shows INR 1500 against INR 1200 settled. Removing pending payments reduces the displayed amount by INR 300. On North, 2026-12-02 reversed payments explain INR 200. The next step propose_fix indicates a reproduced discrepancy. No patch is applied.
 
 Only a bug assessment requesting investigation with "collection dashboard" or "collections dashboard" in user messages activates this tool. It recognizes North or South, ISO dates and simple labeled whole-rupee amounts such as "expected 1200 saw 1500". Unrecognized amounts may be omitted. Findings describe only the synthetic records. No production logs, external APIs or customer data are queried.
 
 If details conflict, send a complete replacement example such as "Correction: North 2026-12-01 expected 1200 saw 1500". Earlier examples remain in the history. An identical clarification triggers escalation for human review. This is a state change only.
 
 The application runs a fixed read-only calculation after assessment and records both events atomically. This keeps arithmetic independently testable and prevents model output from selecting arbitrary code. A tool outage leaves the message available for retry through /assess.
+
+## Failed fix and recovery (scenario 5)
+
+After a reproduced discrepancy, the API automatically evaluates at most two trusted functions. The final resolution event links to the investigation version and records each hypothesis, replay result and regression failure. POST /cases/{case_id}/assess resumes a pending propose_fix after a restart. Repeating it after completion leaves the history unchanged.
+
+For North on 2026-12-01, excluding pending payments fixes the example but leaves the 2026-12-02 reversal in the total (700 versus 500). The resolver then tries counting settled payments only. A report involving reversals directly skips the pending-only hypothesis. Passing the original example and all four independent checks produces a unified diff in resolution.patch and moves the case to review_fix. No change is applied and no remote PR is opened.
+
+Run the failure demonstrations from PowerShell with
+
+    .\.venv\Scripts\python.exe -m unittest -v test_reasoning.ChatTests.test_dashboard test_reasoning.ChatTests.test_exhaustion test_reasoning.ChatTests.test_validation_outage
+
+The exhaustion test substitutes a broken second candidate. The outage test interrupts validation. Both should produce escalate without a patch. Escalation is recorded locally for engineering review.
+
+Decision log update: Use a bounded set of trusted candidate functions so the demo can exercise real regression failures without executing model-generated code. This limits the resolver to the synthetic dashboard. Candidate selection and the retry policy are deterministic. The generated patch delegates to the tested function. It still requires human review.
