@@ -128,7 +128,7 @@ def reconcile(events, raw):
     prior = offline(messages)
     result = raw
     reason = None
-    if prior.category != "unknown" or prior.missing == ["affected group"]:
+    if prior.category != "unknown" or prior.missing == ["affected group"] or prior.next_step == "investigate":
         if (raw.next_step != prior.next_step or
                 (raw.category != prior.category and
                  {raw.category, prior.category} != {"feature", "enhancement"})):

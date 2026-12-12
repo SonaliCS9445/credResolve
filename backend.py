@@ -8,6 +8,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 from typing import Annotated, Literal
+from knowledge import enrich, retrieve
 from ownership import active_tickets, change, reminders
 from uuid import uuid4
 
@@ -39,6 +40,13 @@ class Choice(Review):
     reason: Text
 
 
+class Feedback(Review):
+    category: Category
+    outcome: Literal["correction", "confirmed_resolution"]
+    note: Text
+    previous: int = Field(ge=0)
+
+
 class Message(BaseModel):
     model_config = ConfigDict(extra="forbid")
     actor: Text
@@ -66,7 +74,9 @@ def snapshot(db, case_id):
     if not events:
         raise HTTPException(404, "Case not found")
     decision = next((e for e in reversed(events) if e["kind"] == "decision"), None)
-    return dict(id=case_id, version=len(events), requester=events[0]["actor"],
+    feedback = [dict(row) for row in db.execute(
+        "SELECT * FROM feedback WHERE case_id=? ORDER BY id", (case_id,))]
+    return dict(id=case_id, feedback=feedback, version=len(events), requester=events[0]["actor"],
                 category=decision["category"] if decision else "unknown",
                 next_step=events[-1]["next_step"], events=events, tickets=active_tickets(events))
 
@@ -92,6 +102,13 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
             case_id TEXT, version INTEGER, assessment TEXT NOT NULL,
             PRIMARY KEY(case_id, version)
         )""")
+
+        db.execute("""CREATE TABLE IF NOT EXISTS feedback (
+            id INTEGER PRIMARY KEY, case_id TEXT NOT NULL, version INTEGER NOT NULL,
+            actor TEXT NOT NULL, category TEXT NOT NULL, outcome TEXT NOT NULL,
+            note TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )""")
+        db.execute("CREATE INDEX IF NOT EXISTS feedback_case ON feedback(case_id)")
 
     private = APIRouter(dependencies=[Depends(install(api, connect))])
 
@@ -239,13 +256,15 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
             raise HTTPException(503, "Model unavailable. Retry assessment later.") from exc
         except (ValueError, KeyError, TypeError) as exc:
             raise HTTPException(502, "Invalid model response. Case is pending assessment.") from exc
+        matches = retrieve(case, all_snapshots())
+        result, policy_finding = enrich(case, result, matches)
         text = result.rationale
         if result.question:
             text += "\n" + result.question
         event = Decision(actor=engine, version=case["version"], text=text,
                          category=result.category, next_step=result.next_step)
         try:
-            finding = investigate(case["events"], result)
+            finding = policy_finding or investigate(case["events"], result)
         except (OSError, RuntimeError) as exc:
             raise HTTPException(503, "Sandbox unavailable. Retry assessment later.") from exc
         return run_resolution(append(case_id, event, result, finding))
@@ -271,6 +290,19 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
             db.execute("BEGIN")
             for row in db.execute("SELECT case_id FROM events WHERE version=1 ORDER BY rowid DESC"):
                 yield snapshot(db, row["case_id"])
+
+    @private.post("/cases/{case_id}/feedback")
+    def record_feedback(request: Request, case_id: str, action: Feedback):
+        require(request, action.actor, "approver")
+        with closing(connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            case = snapshot(db, case_id)
+            if action.version != case["version"] or action.previous != len(case["feedback"]):
+                raise HTTPException(409, "Review the latest case and feedback")
+            db.execute("""INSERT INTO feedback(case_id,version,actor,category,outcome,note)
+                VALUES (?,?,?,?,?,?)""", (case_id, action.version, action.actor,
+                                           action.category, action.outcome, action.note))
+            return snapshot(db, case_id)
 
     @private.get("/tickets")
     def tickets_board():

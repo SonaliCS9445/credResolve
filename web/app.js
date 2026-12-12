@@ -133,7 +133,7 @@ function timeline(e){
   let extra=''
   if(e.investigation){
     const f=e.investigation
-    extra=details('Ledger evidence',f)
+    extra=details(f.source==='fictional calling sandbox'?'Calling policy, settings and log':'Ledger evidence',f)
   }
   if(e.resolution){
     const r=e.resolution
@@ -141,6 +141,7 @@ function timeline(e){
     if(r.patch)extra+=details('Proposed patch',r.patch)
   }
   if(e.assessment)extra=details('Assessment details',e.assessment)
+  if(e.assessment?.model_review?.related?.length)extra+='<button data-tab="Knowledge">View related cases &rarr;</button>'
   if(e.prd)extra='<button data-tab="Requirements">Review requirements &rarr;</button>'
   if(e.approval)extra='<button data-go="tickets">Manage tickets &rarr;</button>'+details('Tickets at approval',e.approval.tickets)
   return `<article class="${e.kind}"><small>${esc(e.actor)} &middot; ${label(e.kind)} &middot; v${e.version} &middot; ${esc(e.created_at)} UTC</small><p>${esc(e.text)}</p>${extra}</article>`
@@ -163,11 +164,30 @@ function requirements(){
     ${latest===e&&!canReview?`<p>Sign in as Reviewer to resolve conflicts or approve.</p>`:''}</article>
     ${docs.slice(1).map(x=>details('Previous revision '+x.prd.revision,x.prd)).join('')}`
 }
+function knowledge(){
+  const assessment=current.events.slice().reverse().find(e=>e.assessment)?.assessment
+  const matches=assessment?.model_review?.related||[]
+  const cards=matches.map(m=>`<article>${badge(m.exact?'matching report':'related case')} ${badge(m.step)}
+    <h3>#${esc(m.id.slice(0,8))} &middot; ${esc(m.report)}</h3>
+    <p>${Math.round(m.similarity*100)}% word overlap &middot; captured at v${m.version}</p>
+    ${m.prd?details('Historical PRD',m.prd):''}
+    ${m.feedback?`<b>${label(m.feedback.outcome)} &middot; ${m.feedback.current?'Current at retrieval':'Historical only'}</b><p>${esc(m.feedback.note)}</p>`:''}
+    <button data-go="${esc(m.id)}">Open case &rarr;</button></article>`).join('')
+  const history=current.feedback.slice().reverse().map(f=>`<article>${badge(f.outcome)} ${badge(f.category)}
+    <p>${esc(f.note)}</p><small>${esc(f.actor)} &middot; v${f.version} &middot; ${esc(f.created_at)} UTC</small></article>`).join('')
+  const editor=role!=='approver'?'':`<form class="card ticket-update" id="feedback"><h3>Record reviewer feedback</h3>
+    <p>Record verified findings only. A proposed patch alone does not confirm a fix.</p>
+    <label>Finding<select name="outcome"><option value="correction">Classification correction</option><option value="confirmed_resolution">Confirmed resolution</option></select></label>
+    <label>Reviewed category<select name="category" required><option value="">Choose a category</option>${['bug','feature','enhancement','operational','duplicate','unknown'].map(k=>`<option>${k}</option>`).join('')}</select></label>
+    <label>Evidence and rationale<textarea required maxlength="8000" name="note"></textarea></label>
+    <button class="solid">Save feedback</button></form>`
+  return `<h2>Related cases</h2>${cards||'<p>No matches at the last assessment.</p>'}<h2>Reviewer history</h2>${history||'<p>No feedback yet.</p>'}${editor}`
+}
 function renderCase(){
-  const tabs=['Conversation','Requirements','Activity']
+  const tabs=['Conversation','Requirements','Knowledge','Activity']
   view.innerHTML=`<div class="row"><h2>Case #${current.id.slice(0,8)}</h2>${badge(current.category)}${badge(current.next_step)}<button data-go="${current.id}">Refresh</button></div>
     <div class="tabs">${tabs.map(t=>`<button class="${t===tab?'active':''}" data-tab="${t}">${t}</button>`).join('')}</div>
-    ${tab==='Requirements'?requirements():tab==='Activity'?current.events.slice().reverse().map(e=>details('v'+e.version+' '+e.kind+' / '+e.actor+' / '+e.created_at+' UTC',e)).join(''):current.events.map(timeline).join('')}
+    ${tab==='Knowledge'?knowledge():tab==='Requirements'?requirements():tab==='Activity'?current.events.slice().reverse().map(e=>details('v'+e.version+' '+e.kind+' / '+e.actor+' / '+e.created_at+' UTC',e)).join(''):current.events.map(timeline).join('')}
     ${current.next_step==='assess'||current.next_step==='propose_fix'?'<button class="solid" id="retry">Retry assessment</button>':''}`
   form.hidden=tab!=='Conversation'
 }
@@ -206,7 +226,7 @@ function action(route,extra={}){
     if(current)body.version=current.version
     const c=await api((current?'/cases/'+current.id:'')+'/'+route,route==='assess'?{}:body)
     if(route==='chat'){input.value='';drafts.delete(page)}
-    showCase(c,route==='resolve-conflict'?'Requirements':'Conversation')
+    showCase(c,route==='feedback'?'Knowledge':route==='resolve-conflict'?'Requirements':'Conversation')
     cases=await api('/cases');sidebar()
   })
 }
@@ -215,6 +235,7 @@ input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDe
 view.onsubmit=e=>{
   e.preventDefault()
   const data=Object.fromEntries(new FormData(e.target))
+  if(e.target.id==='feedback')return action('feedback',{...data,previous:current.feedback.length})
   if(e.target.classList.contains('ticket-update')){
     const info=e.target.dataset
     return work(async()=>{

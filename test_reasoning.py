@@ -114,7 +114,8 @@ class ChatTests(unittest.TestCase):
     def test_policy(self):
         case = self.chat("The system is not allowing agents to call after 7 PM.")
         self.assertEqual(case["category"], "unknown")
-        case = self.chat("Our team policy has a 7 PM cutoff.", case)
+        case = self.chat("North team on 2026-12-01", case)
+        self.assertEqual(case["events"][-1]["investigation"]["status"], "policy")
         self.assertEqual(case["category"], "operational")
 
     def test_repetition(self):
