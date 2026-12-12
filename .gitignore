@@ -1,0 +1,4 @@
+__pycache__/
+.env
+*.sqlite*
+AI Engg Assignment*.pdf
