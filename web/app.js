@@ -12,10 +12,42 @@ function drawIcons(){
 let cases=[], current=null, page='new', tab='Conversation', busy=false, search=''
 const drafts = new Map()
 const examples = ['The collection dashboard is showing incorrect numbers.','We need AI to improve agent productivity.']
-actor.value=localStorage.getItem('demoActor')||'Sam'
-actor.onchange=()=>{ localStorage.setItem('demoActor',actor.value.trim()); if(current) renderCase(); if(page==="tickets"||page==="follow-ups")work(()=>go(page));else refreshInbox() }
+let role, configured
+const login=$('#login')
+async function boot(){
+  const status=await api('/auth/status')
+  configured=status.ready
+  if(status.user){
+    actor.value=status.user.name
+    role=status.user.role
+    $('#profile').textContent=actor.value+' / '+role
+    document.querySelector('aside .primary').hidden=role!=='requester'
+    document.body.classList.remove('locked')
+    return work(()=>go(role==='requester'?'new':'cases'))
+  }
+  $('#heading').textContent=configured?'Sign in':'Set up your workspace'
+  $('#intro').textContent=configured?'Choose your local account.':'Set a different password for each demo role. Use at least 12 characters and save them locally.'
+  const names=Object.keys(status.roles)
+  $('#fields').innerHTML=configured?
+    '<label>Account<select name="name">'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+' / '+esc(status.roles[n])+'</option>').join('')+'</select></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label>':
+    names.map(n=>'<label>'+esc(n)+' / '+esc(status.roles[n])+'<input type="password" autocomplete="new-password" required minlength="12" maxlength="128" name="'+esc(n)+'"></label>').join('')
+  login.querySelector('button').textContent=configured?'Sign in':'Create accounts'
+  login.querySelector('button').disabled=false
+}
+login.onsubmit=async e=>{
+  e.preventDefault()
+  const body=Object.fromEntries(new FormData(login))
+  login.querySelector('button').disabled=true
+  try{
+    if(configured)await api('/auth/login',body)
+    else await api('/auth/setup',{passwords:body})
+    location.reload()
+  }catch(err){$('#warning').textContent=err.message;login.querySelector('button').disabled=false}
+}
+$('#logout').onclick=async()=>{await api('/auth/logout',{});location.reload()}
 async function api(url,data){
   const res=await fetch(url,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  if(res.status===401 && role)location.reload()
   const result=await res.json()
   if(!res.ok) throw Error((typeof result.detail==='string'?result.detail:'Check your input.')+(res.status===409?' Refresh this case.':''))
   return result
@@ -58,6 +90,7 @@ function inbox(tasks){
     (tasks.map(t=>`<button class="item" data-go="${t.case_id}"><span>${esc(t.title)}<br><small>${esc(t.report.slice(0,90))} &middot; ${esc(new Date(t.due).toLocaleString())}</small></span>${badge(t.overdue?'overdue':t.attention?'action needed':'upcoming')}</button>`).join('')||'<p>No pending follow-ups.</p>')
 }
 async function refreshInbox(){
+  if(!role)return
   const url=inboxUrl()
   try{const tasks=await api(url);if(url===inboxUrl())inbox(tasks)}
   catch{ $('#pending').textContent='?' }
@@ -66,12 +99,12 @@ setInterval(refreshInbox,60000)
 function ticketControls(t){
   if(t.paused)return '<p>Updates paused while the case is under review.</p>'
   const who=actor.value.trim(), opts=[]
-  if(who===t.requester){
+  if(role==='requester'&&who===t.requester){
     if(!['accepted','delivered'].includes(t.status))opts.push(['assign',t.owner?'Reassign':'Assign owner'])
     if(t.status==='delivered'&&!t.waiting_for)opts.push(['accept','Confirm outcome'])
     if(['delivered','accepted'].includes(t.status))opts.push(['reopen','Reopen'])
   }
-  if(who===t.owner){
+  if(role==='engineer'&&who===t.owner){
     if(['open','blocked','reopened'].includes(t.status)&&!t.waiting_for)opts.push(['start','Start or resume'])
     if(['open','in_progress','reopened'].includes(t.status))opts.push(['block','Report blocker'])
     if(t.status==='in_progress'&&!t.waiting_for)opts.push(['deliver','Submit for verification'])
@@ -79,7 +112,7 @@ function ticketControls(t){
   if(!opts.length)return ''
   return `<form class="ticket-update" data-case="${t.case_id}" data-ticket="${esc(t.id)}" data-version="${t.version}">
   <select aria-label="Ticket action" name="operation">${opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
-  <input name="owner" placeholder="Owner name" aria-label="Owner name" maxlength="50" ${opts[0][0]==='assign'?'required':'hidden disabled'}>
+  <select name="owner" aria-label="Owner name" ${opts[0][0]==='assign'?'required':'hidden disabled'}><option value="Lee">Lee / engineer</option></select>
   <input name="note" placeholder="Reason, blocker or outcome evidence" aria-label="Update note" required maxlength="2000">
   <button class="solid">Save update</button></form>`
 }
@@ -116,7 +149,7 @@ function requirements(){
   const docs=current.events.filter(e=>e.prd).reverse()
   if(!docs.length)return '<p>No PRD yet. Continue the conversation to clarify the problem and outcome.</p>'
   const e=docs[0], d=e.prd, latest=current.events.at(-1)
-  const canReview=actor.value.trim()===current.requester && latest===e
+  const canReview=role==='approver' && latest===e
   const conflicts=Object.entries(d.conflicts).map(([field,opts])=>`<form class="conflict" data-field="${esc(field)}"><b>Conflicting ${esc(field)}</b>
     ${Object.entries(opts).map(([value,versions])=>`<div>${esc(value)} &middot; ${versions.map(v=>esc(current.events[v-1].actor)+' (v'+v+')').join(', ')}</div>`).join('')}
     ${canReview?`<select name="value" aria-label="Agreed value" required><option value="">Choose an agreed value</option>${Object.keys(opts).map(x=>`<option>${esc(x)}</option>`).join('')}</select><input required maxlength="8000" name="reason" placeholder="Why was this agreed?" aria-label="Decision reason"><button class="solid">Resolve conflict</button>`:''}</form>`).join('')
@@ -127,7 +160,7 @@ function requirements(){
     ${[['Acceptance criteria',d.acceptance_criteria],['Alternatives',d.alternatives],['Dependencies to verify',d.dependencies_to_verify],['Edge cases',d.edge_cases]].map(([k,v])=>'<h3>'+k+'</h3>'+list(v)).join('')}
     ${details('Source messages',d.sources)}${details('Agreed decisions',d.decisions)}
     ${canReview&&current.next_step==='await_approval'?`<button class="solid" id="approve">Approve R${d.revision} and create tickets</button>`:''}
-    ${latest===e&&!canReview?`<p>Review belongs to ${esc(current.requester)}.</p>`:''}</article>
+    ${latest===e&&!canReview?`<p>Sign in as Reviewer to resolve conflicts or approve.</p>`:''}</article>
     ${docs.slice(1).map(x=>details('Previous revision '+x.prd.revision,x.prd)).join('')}`
 }
 function renderCase(){
@@ -168,7 +201,7 @@ async function go(dest){
 }
 function action(route,extra={}){
   work(async()=>{
-    if(!actor.value.trim())throw Error('Enter a demo identity in the sidebar.')
+    if(!actor.value.trim())throw Error('Sign in to continue.')
     const body={actor:actor.value.trim(),...extra}
     if(current)body.version=current.version
     const c=await api((current?'/cases/'+current.id:'')+'/'+route,route==='assess'?{}:body)
@@ -203,4 +236,4 @@ document.onclick=e=>{
   if(b.id==='retry')action('assess')
 }
 drawIcons()
-work(()=>go('new'))
+boot().catch(err=>$('#warning').textContent=err.message)

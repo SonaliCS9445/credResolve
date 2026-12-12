@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import httpx
-from fastapi.testclient import TestClient
+from test_support import TestClient
 from backend import create_app
 
 

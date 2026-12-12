@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
+from test_support import TestClient
 from backend import create_app
 
 
@@ -23,7 +23,7 @@ class ProductTests(unittest.TestCase):
         ))).raise_for_status().json()
         self.url = "/cases/" + self.case["id"]
 
-    def post(self, route, actor="Sam", **body):
+    def post(self, route, actor="Reviewer", **body):
         return self.client.post(self.url + "/" + route,
                                 json=dict(actor=actor, version=self.case["version"], **body))
 
@@ -56,7 +56,7 @@ class ProductTests(unittest.TestCase):
         self.assertEqual(len(doc["decisions"]), 2)
         self.assertEqual(doc["revision"], 4)
         self.assertEqual(self.case["next_step"], "await_approval")
-        stale = self.client.post(self.url + "/approve", json=dict(actor="Sam", version=old))
+        stale = self.client.post(self.url + "/approve", json=dict(actor="Reviewer", version=old))
         self.assertEqual(stale.status_code, 409)
         self.update("approve")
         doc = self.update("chat", actor="Lee", text="Include offline use.")["prd"]

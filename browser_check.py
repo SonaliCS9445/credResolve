@@ -5,16 +5,37 @@ import tempfile
 import time
 from pathlib import Path
 
+from test_support import PASSWORDS
 import uvicorn
 from playwright.sync_api import sync_playwright
 from backend import create_app
 
 
 def exercise(page):
-    page.set_default_timeout(4500)
+    page.set_default_timeout(15000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto("http://127.0.0.1:8731/")
+    for name, password in PASSWORDS.items():
+        page.locator(f"#login [name={name}]").fill(password)
+    page.get_by_text("Create accounts", exact=True).click()
+
+    def signin(name, dest=None):
+        if dest:
+            page.locator("#logout").click()
+        page.locator("#login select").select_option(name)
+        page.locator("#login [name=password]").fill(PASSWORDS[name])
+        page.locator("#login button").click()
+        page.locator("#profile").wait_for()
+        page.locator('main[aria-busy="false"]').wait_for()
+        if dest == "case":
+            page.locator("#recent button").first.click()
+            page.locator("article.prd").first.wait_for()
+        if dest == "tickets":
+            page.locator("nav [data-go=tickets]").click()
+            page.locator(".grid article").first.wait_for()
+
+    signin("Sam")
     page.locator(".hero").wait_for()
 
     def send(text):
@@ -34,12 +55,11 @@ def exercise(page):
     send("Agents spend 10 minutes on manual notes.")
     send("Target 5 minutes.")
     page.locator("article.prd").wait_for()
-    page.locator("#actor").fill("Lee")
+    signin("Lee", "case")
     send("Target 3 minutes.")
-    page.locator("#actor").fill("Sam")
-    page.locator("#actor").blur()
+    signin("Reviewer", "case")
     page.locator(".tabs [data-tab=Requirements]").click()
-    page.locator("select").select_option(label="5 minutes")
+    page.locator(".conflict select").select_option(label="5 minutes")
     page.locator("[name=reason]").fill("Agreed pilot")
     page.locator(".conflict button").click()
     page.locator("#approve").click()
@@ -49,15 +69,17 @@ def exercise(page):
     assert page.locator(".grid article").count() == 2
     def update(operation, status):
         card = page.locator(".grid article").first
-        card.locator("select").select_option(operation)
+        card.locator("[name=operation]").select_option(operation)
         if operation == "assign":
-            card.locator("[name=owner]").fill("Sam")
+            card.locator("[name=owner]").select_option("Lee")
         card.locator("[name=note]").fill("Verified demo outcome")
         card.get_by_text("Save update").click()
         page.locator('main[aria-busy="false"]').wait_for()
         assert card.locator(".badge").text_content() == status
 
+    signin("Sam", "tickets")
     update("assign", "open")
+    signin("Lee", "tickets")
     update("start", "in progress")
     update("block", "blocked")
     page.locator("[data-go=follow-ups]").click()
@@ -65,6 +87,7 @@ def exercise(page):
     page.locator("nav [data-go=tickets]").click()
     update("start", "in progress")
     update("deliver", "delivered")
+    signin("Sam", "tickets")
     update("reopen", "reopened")
     page.set_viewport_size({"width":390, "height":844})
     page.locator("#menu").click()

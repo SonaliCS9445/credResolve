@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
+from test_support import TestClient
 from backend import create_app
 from reasoning import Assessment
 

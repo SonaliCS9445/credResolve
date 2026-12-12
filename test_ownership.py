@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
+from test_support import TestClient
 from backend import create_app
 from ownership import reminders
 
@@ -21,9 +21,9 @@ class OwnershipTests(unittest.TestCase):
                 "We need AI to improve agent productivity. Agents spend 10 minutes "
                 "on manual notes. Target 5 minutes."))).json()
         self.url = "/cases/" + draft["id"]
-        self.assertEqual(self.inbox("Sam")[0]["title"], "Review the PRD")
+        self.assertEqual(self.inbox("Reviewer")[0]["title"], "Review the PRD")
         self.case = self.client.post(self.url + "/approve",
-                                     json=dict(actor="Sam", version=draft["version"])).json()
+                                     json=dict(actor="Reviewer", version=draft["version"])).json()
 
     def inbox(self, actor):
         return self.client.get("/follow-ups", params={"actor": actor}).json()

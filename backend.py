@@ -11,7 +11,8 @@ from typing import Annotated, Literal
 from ownership import active_tickets, change, reminders
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, APIRouter, Depends, Request
+from accounts import install, require, ROLES
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -92,6 +93,8 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
             PRIMARY KEY(case_id, version)
         )""")
 
+    private = APIRouter(dependencies=[Depends(install(api, connect))])
+
     def append(case_id, event, assessment=None, finding=None):
         with closing(connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -119,11 +122,12 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
                            (case_id, previous + 2, json.dumps(finding)))
             return snapshot(db, case_id)
 
-    @api.post("/cases", status_code=201)
-    def create(message: Message):
+    @private.post("/cases", status_code=201)
+    def create(request: Request, message: Message):
+        require(request, message.actor, "requester")
         return append(str(uuid4()), message)
 
-    @api.get("/cases")
+    @private.get("/cases")
     def list_cases():
         with closing(connect()) as db:
             return [dict(row) for row in db.execute("""
@@ -134,17 +138,19 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
                     SELECT MAX(version) FROM events WHERE case_id=first.case_id
                 ) ORDER BY last.rowid DESC""")]
 
-    @api.get("/cases/{case_id}")
+    @private.get("/cases/{case_id}")
     def read(case_id: str):
         with closing(connect()) as db:
             return snapshot(db, case_id)
 
-    @api.post("/cases/{case_id}/messages")
-    def reply(case_id: str, message: Reply):
+    @private.post("/cases/{case_id}/messages")
+    def reply(request: Request, case_id: str, message: Reply):
+        require(request, message.actor)
         return append(case_id, message)
 
-    @api.post("/cases/{case_id}/decisions")
-    def decide(case_id: str, decision: Decision):
+    @private.post("/cases/{case_id}/decisions")
+    def decide(request: Request, case_id: str, decision: Decision):
+        require(request, decision.actor, "approver")
         return append(case_id, decision)
 
     def save_product(case, actor, kind, payload, step, summary):
@@ -176,23 +182,23 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
 
     def review(case_id, action):
         case = read(case_id)
-        if action.actor != case["requester"]:
-            raise HTTPException(403, "Only the original requester can review this prototype")
         latest = case["events"][-1]
         if case["version"] != action.version or latest["kind"] != "prd":
             raise HTTPException(409, "Review the current PRD before acting")
         return case, latest["prd"]
 
-    @api.post("/cases/{case_id}/resolve-conflict")
-    def resolve_conflict(case_id: str, action: Choice):
+    @private.post("/cases/{case_id}/resolve-conflict")
+    def resolve_conflict(request: Request, case_id: str, action: Choice):
+        require(request, action.actor, "approver")
         case, doc = review(case_id, action)
         options = doc["conflicts"].get(action.field, {})
         if action.value not in options:
             raise HTTPException(422, "Select one of the conflicting values")
         return publish_draft(case, dict(**action.model_dump(), options=options))
 
-    @api.post("/cases/{case_id}/approve")
-    def approve(case_id: str, action: Review):
+    @private.post("/cases/{case_id}/approve")
+    def approve(request: Request, case_id: str, action: Review):
+        require(request, action.actor, "approver")
         case, doc = review(case_id, action)
         if doc["open_questions"] or doc["conflicts"] or case["next_step"] != "await_approval":
             raise HTTPException(409, "Resolve open questions and conflicts first")
@@ -222,7 +228,7 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
                        (case["id"], version + 1, json.dumps(report)))
             return snapshot(db, case["id"])
 
-    @api.post("/cases/{case_id}/assess")
+    @private.post("/cases/{case_id}/assess")
     def evaluate(case_id: str):
         case = read(case_id)
         if case["next_step"] != "assess":
@@ -244,13 +250,13 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
             raise HTTPException(503, "Sandbox unavailable. Retry assessment later.") from exc
         return run_resolution(append(case_id, event, result, finding))
 
-    @api.post("/chat")
-    def start_chat(message: Message):
-        return respond(create(message))
+    @private.post("/chat")
+    def start_chat(request: Request, message: Message):
+        return respond(create(request, message))
 
-    @api.post("/cases/{case_id}/chat")
-    def continue_chat(case_id: str, message: Reply):
-        return respond(reply(case_id, message))
+    @private.post("/cases/{case_id}/chat")
+    def continue_chat(request: Request, case_id: str, message: Reply):
+        return respond(reply(request, case_id, message))
 
     def respond(case):
         try:
@@ -266,22 +272,27 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
             for row in db.execute("SELECT case_id FROM events WHERE version=1 ORDER BY rowid DESC"):
                 yield snapshot(db, row["case_id"])
 
-    @api.get("/tickets")
+    @private.get("/tickets")
     def tickets_board():
         return [dict(t, case_id=c["id"], report=c["events"][0]["text"],
                      requester=c["requester"], version=c["version"])
                 for c in all_snapshots() for t in c["tickets"]]
 
-    @api.get("/follow-ups")
-    def follow_ups(actor: str):
+    @private.get("/follow-ups")
+    def follow_ups(request: Request, actor: str | None = None):
+        actor = require(request, actor)
         tasks = [t for c in all_snapshots() for t in reminders(c) if t["actor"] == actor.strip()]
         return sorted(tasks, key=lambda t: (not t["attention"], t["due"]))
 
-    @api.post("/cases/{case_id}/tickets/{ticket_id}")
-    def update_ticket(case_id: str, ticket_id: str, action: TicketAction):
+    @private.post("/cases/{case_id}/tickets/{ticket_id}")
+    def update_ticket(request: Request, case_id: str, ticket_id: str, action: TicketAction):
+        require(request, action.actor)
         case = read(case_id)
         if action.version != case["version"]:
             raise HTTPException(409, "Reload the ticket before updating it")
+        if action.operation == "assign" and ROLES.get(action.owner) != "engineer":
+            raise HTTPException(422, "Select an engineer")
+        require(request, role="requester" if action.operation in ("assign", "accept", "reopen") else "engineer")
         update, step, summary = change(case, ticket_id, action)
         return save_product(case, action.actor, "ticket", update, step, summary)
     web = Path(__file__).with_name("web")
@@ -291,4 +302,5 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
     def home():
         return FileResponse(web / "index.html")
 
+    api.include_router(private)
     return api

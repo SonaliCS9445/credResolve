@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from fastapi.testclient import TestClient
+from test_support import TestClient
 from backend import create_app
 
 
@@ -21,7 +21,7 @@ class CaseTests(unittest.TestCase):
             version=1, actor="Reviewer", text="Possible dialer failure",
             category="bug", next_step="investigate")).raise_for_status()
         reply = self.client.post(self.url + "/messages", json=dict(
-            version=2, actor="Ops", text="Tenant cutoff is set to 7 PM"))
+            version=2, actor="Lee", text="Tenant cutoff is set to 7 PM"))
         self.assertEqual(reply.json()["next_step"], "assess")
         self.client.post(self.url + "/decisions", json=dict(
             version=3, actor="Reviewer", text="Cutoff matches configuration",
@@ -33,7 +33,7 @@ class CaseTests(unittest.TestCase):
         self.assertEqual(restarted.get("/cases").json()[0]["version"], 4)
 
     def test_stale_write(self):
-        data = dict(version=1, actor="Ops", text="Check policy")
+        data = dict(version=1, actor="Lee", text="Check policy")
         for expected in (200, 409):
             response = self.client.post(self.url + "/messages", json=data)
             self.assertEqual(response.status_code, expected)
@@ -43,4 +43,3 @@ class CaseTests(unittest.TestCase):
         self.assertEqual(self.client.get("/cases/missing").status_code, 404)
         result = self.client.post("/cases", json=dict(actor="Sam", text="  "))
         self.assertEqual(result.status_code, 422)
-

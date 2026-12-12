@@ -99,7 +99,8 @@ def reminders(case, now=None):
     pending = {"await_approval": "Review the PRD", "clarify": "Answer the open question",
                "resolve_conflict": "Resolve conflicting requirements", "review_fix": "Review the patch"}
     if case["next_step"] in pending:
-        add(requester, pending[case["next_step"]], deadline(events[-1]["created_at"]))
+        reviewer = "Reviewer" if case["next_step"] in ("await_approval", "resolve_conflict") else requester
+        add(reviewer, pending[case["next_step"]], deadline(events[-1]["created_at"]))
     for t in case["tickets"]:
         title, due, owner = t["title"], t["due"], t["owner"]
         if t["paused"] or t["status"] == "accepted":
