@@ -15,7 +15,7 @@ class ChatTests(unittest.TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.client = TestClient(create_app(Path(temp.name) / "db.sqlite"))
-        env = patch.dict(os.environ, CRED_OLLAMA_MODEL="")
+        env = patch.dict(os.environ, CRED_OLLAMA_MODEL="", CRED_LLAMA_LOCAL="")
         env.start()
         self.addCleanup(env.stop)
 

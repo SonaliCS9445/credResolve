@@ -102,7 +102,7 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
                  event.next_step if decision else "assess"))
             if assessment:
                 db.execute("INSERT INTO assessments VALUES (?, ?, ?)",
-                           (case_id, previous + 1, assessment.model_dump_json()))
+                           (case_id, previous + 1, json.dumps({**assessment.model_dump(), "model_review": assessment._audit})))
             if finding:
                 db.execute("""INSERT INTO events
                     (case_id, version, kind, actor, text, category, next_step)

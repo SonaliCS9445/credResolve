@@ -13,7 +13,7 @@ class ProductTests(unittest.TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "cases.sqlite"
-        env = patch.dict(os.environ, CRED_OLLAMA_MODEL="")
+        env = patch.dict(os.environ, CRED_OLLAMA_MODEL="", CRED_LLAMA_LOCAL="")
         env.start()
         self.addCleanup(env.stop)
         self.client = TestClient(create_app(self.path))
@@ -72,4 +72,3 @@ class ProductTests(unittest.TestCase):
         ))).json()
         self.assertEqual(case["next_step"], "clarify")
         self.assertTrue(case["events"][-1]["prd"]["open_questions"])
-

@@ -1,0 +1,148 @@
+[
+  {
+    "name": "dashboard",
+    "expected_category": "bug",
+    "expected_step": "clarify",
+    "raw": {
+      "category": "bug",
+      "next_step": "investigate",
+      "rationale": "The collection dashboard is displaying incorrect numbers, indicating a potential data issue.",
+      "evidence": [
+        1
+      ],
+      "missing": [
+        "date",
+        "team",
+        "expected value",
+        "measurable goal"
+      ],
+      "question": null
+    },
+    "seconds": 5.89
+  },
+  {
+    "name": "reproduction",
+    "expected_category": "bug",
+    "expected_step": "investigate",
+    "raw": {
+      "category": "bug",
+      "next_step": "investigate",
+      "rationale": "The dashboard is showing incorrect numbers, indicating a bug.",
+      "evidence": [
+        1,
+        3
+      ],
+      "missing": [
+        "date",
+        "team",
+        "expected value"
+      ],
+      "question": null
+    },
+    "seconds": 6.35
+  },
+  {
+    "name": "product",
+    "expected_category": "feature",
+    "expected_step": "clarify",
+    "raw": {
+      "category": "bug",
+      "next_step": "clarify",
+      "rationale": "The message indicates a need for AI to improve agent productivity, which is a new capability.",
+      "evidence": [
+        1
+      ],
+      "missing": [
+        "users",
+        "problem",
+        "baseline",
+        "measurable goal"
+      ],
+      "question": null
+    },
+    "seconds": 6.38
+  },
+  {
+    "name": "draft",
+    "expected_category": "feature",
+    "expected_step": "draft_prd",
+    "raw": {
+      "category": "bug",
+      "next_step": "investigate",
+      "rationale": "The target of reducing agent productivity from 10 minutes to 5 minutes is unrealistic and unattainable.",
+      "evidence": [
+        1,
+        3,
+        5
+      ],
+      "missing": [
+        "date",
+        "team",
+        "expected value"
+      ],
+      "question": null
+    },
+    "seconds": 7.35
+  },
+  {
+    "name": "restriction",
+    "expected_category": "unknown",
+    "expected_step": "clarify",
+    "raw": {
+      "category": "bug",
+      "next_step": "investigate",
+      "rationale": "The system is blocking agents from calling customers after 7 PM, which is an operational issue affecting user experience.",
+      "evidence": [
+        1
+      ],
+      "missing": [
+        "date",
+        "team",
+        "expected value"
+      ],
+      "question": null
+    },
+    "seconds": 6.35
+  },
+  {
+    "name": "policy",
+    "expected_category": "operational",
+    "expected_step": "investigate",
+    "raw": {
+      "category": "bug",
+      "next_step": "investigate",
+      "rationale": "The policy of not allowing agents to call customers after 7 PM is not being enforced consistently.",
+      "evidence": [
+        1,
+        3
+      ],
+      "missing": [
+        "date",
+        "team",
+        "expected value"
+      ],
+      "question": null
+    },
+    "seconds": 6.92
+  },
+  {
+    "name": "new_issue",
+    "expected_category": "bug",
+    "expected_step": "clarify",
+    "raw": {
+      "category": "bug",
+      "next_step": "investigate",
+      "rationale": "Invoices are blank when downloaded from the portal.",
+      "evidence": [
+        1
+      ],
+      "missing": [
+        "date",
+        "team",
+        "expected value"
+      ],
+      "question": null
+    },
+    "seconds": 5.61
+  }
+]

@@ -61,6 +61,7 @@ def exercise(page):
 
 if __name__ == "__main__":
     os.environ.pop("CRED_OLLAMA_MODEL", None)
+    os.environ.pop("CRED_LLAMA_LOCAL", None)
     with tempfile.TemporaryDirectory() as temp, sync_playwright() as playwright:
         app = create_app(Path(temp) / "check.sqlite")
         server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=8731, log_level="error"))

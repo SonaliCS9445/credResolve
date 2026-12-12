@@ -3,3 +3,4 @@ __pycache__/
 *.sqlite*
 AI Engg Assignment*.pdf
 .venv/
+.local-model/
