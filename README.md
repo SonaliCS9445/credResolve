@@ -44,6 +44,26 @@ GET /cases lists reports. Data persists in cases.sqlite with UTC timestamps.
 
 ## Current scope
 
-Local demo only. Actor names are self-reported and anyone with access can read or append events. Use synthetic data only. Decisions are supplied manually. Authentication, AI reasoning, tool execution and the frontend remain pending.
+Local demo only. Actor names are self-reported and anyone with access can read or append events. Use synthetic data only. Manual decisions and automatic assessment are available. Authentication, tool execution and the frontend remain pending.
 
 Run python sandbox.py separately. Synthetic amounts are integer rupees. Only settled payments count. The partial fix passes the original case but fails on reversed payments. The reference solution passes all checks.
+
+## Assessment and chat
+
+POST /chat starts a case and assesses the report. Try this in /docs.
+
+    {"actor":"Sam","text":"The collection dashboard shows incorrect numbers."}
+
+POST /cases/{case_id}/chat continues the conversation using the returned id and version.
+
+    {"actor":"Sam","version":2,"text":"North on 2026-12-01. Expected 1200 but saw 1500."}
+
+The latest decision contains assessment.question, missing facts, a rationale and evidence as message version numbers. Investigate and draft_prd are recommendations only.
+
+By default offline-rules uses English keyword patterns and canned questions. It can misread negation, corrections and conflicts. It is a development baseline and does not meet the dynamic reasoning requirement alone.
+
+For model-generated questions set $env:CRED_OLLAMA_MODEL to an installed model name before starting Uvicorn. This requires a separately running local Ollama server on port 11434 with structured output support. The complete case history goes to that server. Live inference is unverified. Tests simulate model responses and do not measure real model accuracy.
+
+## Decision log update
+
+Chat saves the message before inference so interruptions cannot lose the report. A failed chat assessment returns the saved case with assessment_error. Retry POST /cases/{case_id}/assess without resending the message. The service never silently switches a configured model to offline rules. Schema and citation checks reject malformed answers and unknown message references, but cannot prove a cited message supports a claim. Repeated identical questions trigger review. Semantic repetition can still slip through.

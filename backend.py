@@ -1,14 +1,17 @@
+import json
+import httpx
+from reasoning import Category, Step, assess
 import sqlite3
 from contextlib import closing
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
-Category = Literal["unknown", "bug", "feature", "enhancement", "operational", "duplicate"]
+
 
 
 class Message(BaseModel):
@@ -23,13 +26,16 @@ class Reply(Message):
 
 class Decision(Reply):
     category: Category
-    next_step: Literal["clarify", "investigate", "draft_prd", "escalate", "verify"]
+    next_step: Step
 
 
 def snapshot(db, case_id):
     events = [dict(row) for row in db.execute(
-        "SELECT * FROM events WHERE case_id=? ORDER BY version", (case_id,)
+        "SELECT * FROM events LEFT JOIN assessments USING(case_id, version) WHERE case_id=? ORDER BY version", (case_id,)
     )]
+    for event in events:
+        if event['assessment']:
+            event['assessment'] = json.loads(event['assessment'])
     if not events:
         raise HTTPException(404, "Case not found")
     decision = next((e for e in reversed(events) if e["kind"] == "decision"), None)
@@ -55,7 +61,12 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
             PRIMARY KEY(case_id, version)
         )""")
 
-    def append(case_id, event):
+        db.execute("""CREATE TABLE IF NOT EXISTS assessments (
+            case_id TEXT, version INTEGER, assessment TEXT NOT NULL,
+            PRIMARY KEY(case_id, version)
+        )""")
+
+    def append(case_id, event, assessment=None):
         with closing(connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             previous = 0
@@ -70,6 +81,9 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
                 (case_id, previous + 1, "decision" if decision else "message",
                  event.actor, event.text, event.category if decision else None,
                  event.next_step if decision else "assess"))
+            if assessment:
+                db.execute("INSERT INTO assessments VALUES (?, ?, ?)",
+                           (case_id, previous + 1, assessment.model_dump_json()))
             return snapshot(db, case_id)
 
     @api.post("/cases", status_code=201)
@@ -100,5 +114,40 @@ def create_app(path=Path(__file__).with_name("cases.sqlite")):
     def decide(case_id: str, decision: Decision):
         return append(case_id, decision)
 
+    @api.post("/cases/{case_id}/assess")
+    def evaluate(case_id: str):
+        case = read(case_id)
+        if case["next_step"] != "assess":
+            return case
+        try:
+            result, engine = assess(case["events"])
+        except httpx.HTTPError as exc:
+            raise HTTPException(503, "Model unavailable. Retry assessment later.") from exc
+        except (ValueError, KeyError, TypeError) as exc:
+            raise HTTPException(502, "Invalid model response. Case is pending assessment.") from exc
+        text = result.rationale
+        if result.question:
+            text += "\n" + result.question
+        event = Decision(actor=engine, version=case["version"], text=text,
+                         category=result.category, next_step=result.next_step)
+        return append(case_id, event, result)
+
+    @api.post("/chat")
+    def start_chat(message: Message):
+        return respond(create(message))
+
+    @api.post("/cases/{case_id}/chat")
+    def continue_chat(case_id: str, message: Reply):
+        return respond(reply(case_id, message))
+
+    def respond(case):
+        try:
+            return evaluate(case["id"])
+        except HTTPException as exc:
+            if exc.status_code not in (409, 502, 503):
+                raise
+            return dict(read(case["id"]), assessment_error=exc.detail)
+
     return api
+
 
