@@ -23,7 +23,7 @@ flowchart LR
 | Area | Design and trade-off |
 | --- | --- |
 | Provider | Codex CLI is the default. Bedrock uses Ergo‑1.0 through an explicit server setting. A shared action schema validates output, while the offline rehearsal uses the deterministic baseline. |
-| Tools | Python exposes read-only synthetic knowledge, policy and ledger tools, plus two fixed repair candidates. The model sees only recent case context and registered outputs. The workflow limits each turn to five decisions and each repair to two candidates. |
+| Tools | Python exposes read-only synthetic knowledge, policy and ledger tools, plus two fixed repair candidates. The model sees recent case context and registered outputs, with at most five decisions per turn. Once it selects an allowed repair, the sandbox runs the checks, tries the other applicable candidate after a failure, and records review or escalation from the results. There is no additional model call after the checks finish. |
 | Case writes | A user message commits before inference. Inference runs outside the write transaction. The final append checks the case version and saves the decision, evidence and repair result together. Retrying a pending assessment does not resend the message. |
 | Product review | Case messages supply the baseline, target and constraints. The model can suggest a solution. The requirements view keeps both stakeholder positions and prior revisions, with approval restricted to the current conflict-free draft. |
 | Ownership | The requester assigns linked tickets, the engineer delivers, and the requester confirms or reopens. The follow-up inbox derives reminders from stored events. |

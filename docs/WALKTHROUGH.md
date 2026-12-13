@@ -2,7 +2,7 @@
 
 ## Present the reasoning
 
-The [captioned video](CredResolve-demo.mp4) records the five scenarios in a fresh offline rehearsal workspace. Launch the app with the default Codex provider for a live demo. Allow time for inference between steps.
+The [narrated video](CredResolve-demo.mp4) shows all five scenarios in the current UI, using a fresh offline rehearsal workspace. The [evaluation notes](EVALUATION.md) record the separate live Codex run. For a live demo, launch with the default provider and allow time for inference between steps.
 
 | Demo moment | Detail to point out |
 | --- | --- |

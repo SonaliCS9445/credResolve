@@ -1,0 +1,2144 @@
+{
+  "started_mode": "default",
+  "recorded_at": "2026-12-13T10:19:18.057698+00:00",
+  "synthetic": true,
+  "results": [
+    {
+      "scenario": "dashboard",
+      "provider": "codex",
+      "passed": true,
+      "error": null,
+      "elapsed_seconds": 51.06,
+      "model_steps": 5,
+      "observations": [
+        {
+          "route": "/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "The collection dashboard is showing incorrect numbers.",
+            "fixture": "standard"
+          },
+          "status": 200,
+          "step": "clarify",
+          "error": null
+        },
+        {
+          "route": "/cases/43473b71-0ef8-490e-96c4-81279e9e7ae2/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "North on 2026-12-01. The payments ledger should show 1200 but the dashboard showed 1500.",
+            "version": 2
+          },
+          "status": 200,
+          "step": "review_fix",
+          "error": null
+        },
+        {
+          "route": "/cases/43473b71-0ef8-490e-96c4-81279e9e7ae2/outcome",
+          "input": {
+            "actor": "Lee",
+            "version": 6,
+            "operation": "accept_patch",
+            "note": "Reviewed the fixture and passing checks."
+          },
+          "status": 200,
+          "step": "verify",
+          "error": null
+        },
+        {
+          "route": "/cases/43473b71-0ef8-490e-96c4-81279e9e7ae2/outcome",
+          "input": {
+            "actor": "Sam",
+            "version": 7,
+            "operation": "confirm",
+            "note": "Confirmed the reported ledger discrepancy is addressed."
+          },
+          "status": 200,
+          "step": "closed",
+          "error": null
+        }
+      ],
+      "evidence": [
+        {
+          "case_id": "43473b71-0ef8-490e-96c4-81279e9e7ae2",
+          "version": 2,
+          "created_at": "2026-12-13 10:15:04",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "The reported dashboard discrepancy needs a specific example to investigate.\nCan you share one example with the team, date range, filters, collection metric, displayed value and expected value, including how you verified the expected value?",
+          "category": "bug",
+          "next_step": "clarify",
+          "assessment": {
+            "category": "bug",
+            "next_step": "clarify",
+            "rationale": "The reported dashboard discrepancy needs a specific example to investigate.",
+            "evidence": [
+              1
+            ],
+            "missing": [
+              "Affected team or account",
+              "Date range and filters",
+              "Affected collection metric",
+              "Expected and displayed values",
+              "Source of the expected value"
+            ],
+            "question": "Can you share one example with the team, date range, filters, collection metric, displayed value and expected value, including how you verified the expected value?",
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "clarify",
+                "category": "bug",
+                "rationale": "The reported dashboard discrepancy needs a specific example to investigate.",
+                "message_ids": [
+                  1
+                ],
+                "evidence_ids": [],
+                "missing": [
+                  "Affected team or account",
+                  "Date range and filters",
+                  "Affected collection metric",
+                  "Expected and displayed values",
+                  "Source of the expected value"
+                ],
+                "candidate": null,
+                "question": "Can you share one example with the team, date range, filters, collection metric, displayed value and expected value, including how you verified the expected value?",
+                "proposal": null
+              },
+              "tool_evidence": {},
+              "steps": [
+                {
+                  "action": "clarify",
+                  "evidence": [],
+                  "elapsed_ms": 9931,
+                  "usage": {
+                    "input_tokens": 10702,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 114,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": null,
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "43473b71-0ef8-490e-96c4-81279e9e7ae2",
+          "version": 4,
+          "created_at": "2026-12-13 10:15:44",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "North on 2026-12-01: dashboard INR 1500, settled INR 1200. The sandbox dashboard includes pending INR 300. Removing those payments reconciles the total.",
+          "category": "bug",
+          "next_step": "investigate",
+          "assessment": {
+            "category": "bug",
+            "next_step": "investigate",
+            "rationale": "North on 2026-12-01: dashboard INR 1500, settled INR 1200. The sandbox dashboard includes pending INR 300. Removing those payments reconciles the total.",
+            "evidence": [
+              1,
+              3
+            ],
+            "missing": [],
+            "question": null,
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "decide",
+                "category": "bug",
+                "rationale": "North\u2019s dashboard showed INR 1,500 instead of INR 1,200 on 2026-12-01 because it included INR 300 in pending payments. Excluding pending payments failed a regression involving reversed payments. Counting only settled payments passed the reported example and all four regression checks. Recommend engineering review of the validated candidate before deployment.",
+                "message_ids": [
+                  1,
+                  3
+                ],
+                "evidence_ids": [
+                  "E1",
+                  "E2",
+                  "E3"
+                ],
+                "missing": [],
+                "candidate": "settled_only",
+                "question": null,
+                "proposal": null
+              },
+              "tool_evidence": {
+                "E1": {
+                  "tool": "investigation",
+                  "result": {
+                    "source": "sandbox",
+                    "messages": [
+                      1,
+                      3
+                    ],
+                    "days": [
+                      "2026-12-01"
+                    ],
+                    "teams": [
+                      "North"
+                    ],
+                    "reported_expected": [],
+                    "reported_actual": [
+                      1500
+                    ],
+                    "records": [
+                      {
+                        "day": "2026-12-01",
+                        "team": "North",
+                        "amount": 1200,
+                        "status": "settled"
+                      },
+                      {
+                        "day": "2026-12-01",
+                        "team": "North",
+                        "amount": 300,
+                        "status": "pending"
+                      }
+                    ],
+                    "by_status": {
+                      "settled": 1200,
+                      "pending": 300
+                    },
+                    "displayed": 1500,
+                    "settled": 1200,
+                    "difference": 300,
+                    "rule": "Only settled payments count",
+                    "effect_of_removal": {
+                      "pending": 300
+                    },
+                    "status": "reproduced",
+                    "next_step": "propose_fix",
+                    "summary": "North on 2026-12-01: dashboard INR 1500, settled INR 1200. The sandbox dashboard includes pending INR 300. Removing those payments reconciles the total."
+                  }
+                },
+                "E2": {
+                  "tool": "candidate",
+                  "result": {
+                    "investigation_version": 5,
+                    "reproduction": "North on 2026-12-01: dashboard INR 1500, settled INR 1200. The sandbox dashboard includes pending INR 300. Removing those payments reconciles the total.",
+                    "attempts": [
+                      {
+                        "candidate": "exclude_pending",
+                        "hypothesis": "Test whether excluding pending payments is sufficient.",
+                        "passed": false,
+                        "replay_expected": 1200,
+                        "replay_actual": 1200,
+                        "regression_count": 4,
+                        "failures": [
+                          {
+                            "day": "2026-12-02",
+                            "team": "North",
+                            "expected": 500,
+                            "actual": 700
+                          }
+                        ],
+                        "reason": "Candidate failed the original example or a regression check.",
+                        "counterexample_statuses": [
+                          "reversed"
+                        ]
+                      }
+                    ],
+                    "next_step": "escalate",
+                    "summary": "No validated fix. Engineering review required."
+                  }
+                },
+                "E3": {
+                  "tool": "candidate",
+                  "result": {
+                    "investigation_version": 5,
+                    "reproduction": "North on 2026-12-01: dashboard INR 1500, settled INR 1200. The sandbox dashboard includes pending INR 300. Removing those payments reconciles the total.",
+                    "attempts": [
+                      {
+                        "candidate": "settled_only",
+                        "hypothesis": "Apply the settlement rule to every payment status.",
+                        "passed": true,
+                        "replay_expected": 1200,
+                        "replay_actual": 1200,
+                        "regression_count": 4,
+                        "failures": []
+                      }
+                    ],
+                    "next_step": "review_fix",
+                    "summary": "settled_only passed the reported example and 4 regression checks. Review the proposed patch before applying.",
+                    "candidate": "settled_only"
+                  }
+                }
+              },
+              "steps": [
+                {
+                  "action": "investigate",
+                  "evidence": [],
+                  "elapsed_ms": 10398,
+                  "usage": {
+                    "input_tokens": 10816,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 120,
+                    "reasoning_output_tokens": 12
+                  }
+                },
+                {
+                  "action": "test",
+                  "evidence": [
+                    "E1"
+                  ],
+                  "elapsed_ms": 9716,
+                  "usage": {
+                    "input_tokens": 11061,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 102,
+                    "reasoning_output_tokens": 0
+                  }
+                },
+                {
+                  "action": "test",
+                  "evidence": [
+                    "E1",
+                    "E2"
+                  ],
+                  "elapsed_ms": 9410,
+                  "usage": {
+                    "input_tokens": 11263,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 86,
+                    "reasoning_output_tokens": 0
+                  }
+                },
+                {
+                  "action": "decide",
+                  "evidence": [
+                    "E1",
+                    "E2",
+                    "E3"
+                  ],
+                  "elapsed_ms": 10234,
+                  "usage": {
+                    "input_tokens": 11429,
+                    "cached_input_tokens": 7680,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 130,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": null,
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "43473b71-0ef8-490e-96c4-81279e9e7ae2",
+          "version": 5,
+          "created_at": "2026-12-13 10:15:44",
+          "kind": "investigation",
+          "actor": "sandbox",
+          "text": "North on 2026-12-01: dashboard INR 1500, settled INR 1200. The sandbox dashboard includes pending INR 300. Removing those payments reconciles the total.",
+          "category": "bug",
+          "next_step": "propose_fix",
+          "investigation": {
+            "source": "sandbox",
+            "messages": [
+              1,
+              3
+            ],
+            "days": [
+              "2026-12-01"
+            ],
+            "teams": [
+              "North"
+            ],
+            "reported_expected": [],
+            "reported_actual": [
+              1500
+            ],
+            "records": [
+              {
+                "day": "2026-12-01",
+                "team": "North",
+                "amount": 1200,
+                "status": "settled"
+              },
+              {
+                "day": "2026-12-01",
+                "team": "North",
+                "amount": 300,
+                "status": "pending"
+              }
+            ],
+            "by_status": {
+              "settled": 1200,
+              "pending": 300
+            },
+            "displayed": 1500,
+            "settled": 1200,
+            "difference": 300,
+            "rule": "Only settled payments count",
+            "effect_of_removal": {
+              "pending": 300
+            },
+            "status": "reproduced",
+            "next_step": "propose_fix",
+            "summary": "North on 2026-12-01: dashboard INR 1500, settled INR 1200. The sandbox dashboard includes pending INR 300. Removing those payments reconciles the total."
+          }
+        },
+        {
+          "case_id": "43473b71-0ef8-490e-96c4-81279e9e7ae2",
+          "version": 6,
+          "created_at": "2026-12-13 10:15:44",
+          "kind": "resolution",
+          "actor": "sandbox",
+          "text": "settled_only passed the reported example and 4 regression checks. Review the proposed patch before applying.",
+          "category": "bug",
+          "next_step": "review_fix",
+          "resolution": {
+            "investigation_version": 5,
+            "reproduction": "North on 2026-12-01: dashboard INR 1500, settled INR 1200. The sandbox dashboard includes pending INR 300. Removing those payments reconciles the total.",
+            "attempts": [
+              {
+                "candidate": "exclude_pending",
+                "hypothesis": "Test whether excluding pending payments is sufficient.",
+                "passed": false,
+                "replay_expected": 1200,
+                "replay_actual": 1200,
+                "regression_count": 4,
+                "failures": [
+                  {
+                    "day": "2026-12-02",
+                    "team": "North",
+                    "expected": 500,
+                    "actual": 700
+                  }
+                ],
+                "reason": "Candidate failed the original example or a regression check.",
+                "counterexample_statuses": [
+                  "reversed"
+                ]
+              },
+              {
+                "candidate": "settled_only",
+                "hypothesis": "Apply the settlement rule to every payment status.",
+                "passed": true,
+                "replay_expected": 1200,
+                "replay_actual": 1200,
+                "regression_count": 4,
+                "failures": []
+              }
+            ],
+            "next_step": "review_fix",
+            "summary": "settled_only passed the reported example and 4 regression checks. Review the proposed patch before applying.",
+            "patch": "--- a/credresolve/sandbox.py\n+++ b/credresolve/sandbox.py\n@@ -24,7 +24,7 @@\n \n \n def dashboard(rows):\n-    return sum(p.amount for p in rows)\n+    return settled_only(rows)\n \n \n def exclude_pending(rows):\n",
+            "candidate": "settled_only"
+          }
+        },
+        {
+          "case_id": "43473b71-0ef8-490e-96c4-81279e9e7ae2",
+          "version": 7,
+          "created_at": "2026-12-13 10:15:44",
+          "kind": "outcome",
+          "actor": "Lee",
+          "text": "Reviewed the fixture and passing checks.",
+          "category": "bug",
+          "next_step": "verify",
+          "outcome": {
+            "actor": "Lee",
+            "version": 6,
+            "operation": "accept_patch",
+            "note": "Reviewed the fixture and passing checks."
+          }
+        },
+        {
+          "case_id": "43473b71-0ef8-490e-96c4-81279e9e7ae2",
+          "version": 8,
+          "created_at": "2026-12-13 10:15:44",
+          "kind": "outcome",
+          "actor": "Sam",
+          "text": "Confirmed the reported ledger discrepancy is addressed.",
+          "category": "bug",
+          "next_step": "closed",
+          "outcome": {
+            "actor": "Sam",
+            "version": 7,
+            "operation": "confirm",
+            "note": "Confirmed the reported ledger discrepancy is addressed."
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "product",
+      "provider": "codex",
+      "passed": true,
+      "error": null,
+      "elapsed_seconds": 33.21,
+      "model_steps": 3,
+      "observations": [
+        {
+          "route": "/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "We need AI to improve agent productivity.",
+            "fixture": "standard"
+          },
+          "status": 200,
+          "step": "clarify",
+          "error": null
+        },
+        {
+          "route": "/cases/87e4effb-4d49-4dc3-833f-505e5f3da89a/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts.",
+            "version": 2
+          },
+          "status": 200,
+          "step": "await_approval",
+          "error": null
+        }
+      ],
+      "evidence": [
+        {
+          "case_id": "87e4effb-4d49-4dc3-833f-505e5f3da89a",
+          "version": 2,
+          "created_at": "2026-12-13 10:15:54",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "Sam proposes AI to improve productivity, but the underlying problem and whether an existing capability needs improvement are unclear.\nWhich agent task is causing the biggest productivity problem today, and how does it affect the agents doing it?",
+          "category": "unknown",
+          "next_step": "clarify",
+          "assessment": {
+            "category": "unknown",
+            "next_step": "clarify",
+            "rationale": "Sam proposes AI to improve productivity, but the underlying problem and whether an existing capability needs improvement are unclear.",
+            "evidence": [
+              1
+            ],
+            "missing": [
+              "Specific productivity problem",
+              "Affected agent roles and workflows",
+              "Current impact and baseline",
+              "Measurable target",
+              "Existing capabilities and limitations"
+            ],
+            "question": "Which agent task is causing the biggest productivity problem today, and how does it affect the agents doing it?",
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "clarify",
+                "category": "unknown",
+                "rationale": "Sam proposes AI to improve productivity, but the underlying problem and whether an existing capability needs improvement are unclear.",
+                "message_ids": [
+                  1
+                ],
+                "evidence_ids": [],
+                "missing": [
+                  "Specific productivity problem",
+                  "Affected agent roles and workflows",
+                  "Current impact and baseline",
+                  "Measurable target",
+                  "Existing capabilities and limitations"
+                ],
+                "candidate": null,
+                "question": "Which agent task is causing the biggest productivity problem today, and how does it affect the agents doing it?",
+                "proposal": null
+              },
+              "tool_evidence": {},
+              "steps": [
+                {
+                  "action": "clarify",
+                  "evidence": [],
+                  "elapsed_ms": 8945,
+                  "usage": {
+                    "input_tokens": 10704,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 114,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": null,
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "87e4effb-4d49-4dc3-833f-505e5f3da89a",
+          "version": 4,
+          "created_at": "2026-12-13 10:16:17",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "Sam identified a manual task, a measurable time-saving goal and a mandatory review step. Draft generation would add a new capability. The knowledge search found no matching cases.",
+          "category": "feature",
+          "next_step": "draft_prd",
+          "assessment": {
+            "category": "feature",
+            "next_step": "draft_prd",
+            "rationale": "Sam identified a manual task, a measurable time-saving goal and a mandatory review step. Draft generation would add a new capability. The knowledge search found no matching cases.",
+            "evidence": [
+              1,
+              3
+            ],
+            "missing": [],
+            "question": null,
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "draft",
+                "category": "feature",
+                "rationale": "Sam identified a manual task, a measurable time-saving goal and a mandatory review step. Draft generation would add a new capability. The knowledge search found no matching cases.",
+                "message_ids": [
+                  1,
+                  3
+                ],
+                "evidence_ids": [
+                  "E1"
+                ],
+                "missing": [],
+                "candidate": null,
+                "question": null,
+                "proposal": "Provide operations agents with automatically generated after-call notes they can edit. Require agents to review each draft before finalizing it. Measure whether total note-taking time per call, including review and edits, falls from 10 minutes to 5 minutes or less."
+              },
+              "tool_evidence": {
+                "E1": {
+                  "tool": "knowledge",
+                  "result": []
+                }
+              },
+              "steps": [
+                {
+                  "action": "knowledge",
+                  "evidence": [],
+                  "elapsed_ms": 12057,
+                  "usage": {
+                    "input_tokens": 10812,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 105,
+                    "reasoning_output_tokens": 0
+                  }
+                },
+                {
+                  "action": "draft",
+                  "evidence": [
+                    "E1"
+                  ],
+                  "elapsed_ms": 11154,
+                  "usage": {
+                    "input_tokens": 10891,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 134,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": "Provide operations agents with automatically generated after-call notes they can edit. Require agents to review each draft before finalizing it. Measure whether total note-taking time per call, including review and edits, falls from 10 minutes to 5 minutes or less.",
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "87e4effb-4d49-4dc3-833f-505e5f3da89a",
+          "version": 5,
+          "created_at": "2026-12-13 10:16:17",
+          "kind": "prd",
+          "actor": "product",
+          "text": "PRD revision 1 is ready for review.",
+          "category": "feature",
+          "next_step": "await_approval",
+          "prd": {
+            "revision": 1,
+            "request": "We need AI to improve agent productivity.",
+            "problem": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts.",
+            "users": [
+              "agent",
+              "agents"
+            ],
+            "sources": [
+              {
+                "version": 1,
+                "actor": "Sam",
+                "text": "We need AI to improve agent productivity."
+              },
+              {
+                "version": 3,
+                "actor": "Sam",
+                "text": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts."
+              }
+            ],
+            "decisions": [],
+            "conflicts": {},
+            "open_questions": [],
+            "baseline": "10 minutes",
+            "target": "5 minutes",
+            "proposed_solution": "Provide an editable note draft with a manual entry fallback.",
+            "acceptance_criteria": [
+              "Users can complete the workflow manually when assistance is unavailable.",
+              "A user can review and change suggested content before saving.",
+              "Users must review drafts.",
+              "Compare the same workflow for the same user group against 10 minutes. Report whether the pilot reached 5 minutes."
+            ],
+            "alternatives": [
+              "Pilot a reusable template without AI.",
+              "Simplify the manual process."
+            ],
+            "dependencies_to_verify": [
+              "Existing workflow capabilities",
+              "Access to baseline and pilot metrics"
+            ],
+            "edge_cases": [
+              "Missing input",
+              "Interrupted sessions",
+              "Assistance unavailable"
+            ],
+            "agent_proposal": "Provide operations agents with automatically generated after-call notes they can edit. Require agents to review each draft before finalizing it. Measure whether total note-taking time per call, including review and edits, falls from 10 minutes to 5 minutes or less."
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "calling",
+      "provider": "codex",
+      "passed": true,
+      "error": null,
+      "elapsed_seconds": 94.12,
+      "model_steps": 9,
+      "observations": [
+        {
+          "route": "/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+            "fixture": "standard"
+          },
+          "status": 200,
+          "step": "clarify",
+          "error": null
+        },
+        {
+          "route": "/cases/98fd3232-3171-4386-ba0e-da1e66f6efd9/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "North team, 2026-12-01. Denied at 19:05 Asia/Kolkata.",
+            "version": 2
+          },
+          "status": 200,
+          "step": "verify",
+          "error": null
+        },
+        {
+          "route": "/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+            "fixture": "standard"
+          },
+          "status": 200,
+          "step": "clarify",
+          "error": null
+        },
+        {
+          "route": "/cases/e2f77728-1000-4d75-9d50-e259a0b6e0a7/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "South team, 2026-12-01. Denied at 19:05 Asia/Kolkata.",
+            "version": 2
+          },
+          "status": 200,
+          "step": "escalate",
+          "error": null
+        },
+        {
+          "route": "/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+            "fixture": "standard"
+          },
+          "status": 200,
+          "step": "clarify",
+          "error": null
+        },
+        {
+          "route": "/cases/8e42f1d6-eb11-4bd1-a963-6af1cc9bd0d0/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "East team, 2026-12-01. Denied at 19:05 Asia/Kolkata.",
+            "version": 2
+          },
+          "status": 200,
+          "step": "escalate",
+          "error": null
+        }
+      ],
+      "evidence": [
+        {
+          "case_id": "98fd3232-3171-4386-ba0e-da1e66f6efd9",
+          "version": 2,
+          "created_at": "2026-12-13 10:16:27",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "The reported cutoff may reflect a configured calling restriction or a defect. The affected team and incident details are needed to investigate.\nWhich team experienced the calling restriction, and on what date and at what time did a call attempt fail?",
+          "category": "unknown",
+          "next_step": "clarify",
+          "assessment": {
+            "category": "unknown",
+            "next_step": "clarify",
+            "rationale": "The reported cutoff may reflect a configured calling restriction or a defect. The affected team and incident details are needed to investigate.",
+            "evidence": [
+              1
+            ],
+            "missing": [
+              "Affected team",
+              "Incident date",
+              "Specific time of a failed call"
+            ],
+            "question": "Which team experienced the calling restriction, and on what date and at what time did a call attempt fail?",
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "clarify",
+                "category": "unknown",
+                "rationale": "The reported cutoff may reflect a configured calling restriction or a defect. The affected team and incident details are needed to investigate.",
+                "message_ids": [
+                  1
+                ],
+                "evidence_ids": [],
+                "missing": [
+                  "Affected team",
+                  "Incident date",
+                  "Specific time of a failed call"
+                ],
+                "candidate": null,
+                "question": "Which team experienced the calling restriction, and on what date and at what time did a call attempt fail?",
+                "proposal": null
+              },
+              "tool_evidence": {},
+              "steps": [
+                {
+                  "action": "clarify",
+                  "evidence": [],
+                  "elapsed_ms": 8767,
+                  "usage": {
+                    "input_tokens": 10710,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 105,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": null,
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "98fd3232-3171-4386-ba0e-da1e66f6efd9",
+          "version": 4,
+          "created_at": "2026-12-13 10:16:49",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "North sandbox at 19:05 local time: a call was denied. Policy cutoff 19:00, dialer cutoff 19:00. The policy requires the restriction. Confirm the case with Operations.",
+          "category": "operational",
+          "next_step": "verify",
+          "assessment": {
+            "category": "operational",
+            "next_step": "verify",
+            "rationale": "North sandbox at 19:05 local time: a call was denied. Policy cutoff 19:00, dialer cutoff 19:00. The policy requires the restriction. Confirm the case with Operations.",
+            "evidence": [
+              1,
+              3
+            ],
+            "missing": [],
+            "question": null,
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "decide",
+                "category": "operational",
+                "rationale": "North\u2019s call at 19:05 on December 1 was denied as required by OPS-01 v2. The dialer\u2019s 19:00 cutoff matches the applicable policy. The restriction is expected behavior.",
+                "message_ids": [
+                  1,
+                  3
+                ],
+                "evidence_ids": [
+                  "E1"
+                ],
+                "missing": [],
+                "candidate": null,
+                "question": null,
+                "proposal": "Confirm the applicable calling restriction with Operations and inform Sam of the 19:00 cutoff."
+              },
+              "tool_evidence": {
+                "E1": {
+                  "tool": "investigation",
+                  "result": {
+                    "source": "fictional calling sandbox",
+                    "teams": [
+                      "North"
+                    ],
+                    "dates": [
+                      "2026-12-01"
+                    ],
+                    "policies": [
+                      {
+                        "source": "OPS-01 v1",
+                        "start": "2025-01-01",
+                        "end": "2025-12-31",
+                        "cutoff": 20,
+                        "applicable": false
+                      },
+                      {
+                        "source": "OPS-01 v2",
+                        "start": "2026-01-01",
+                        "end": "2026-12-31",
+                        "cutoff": 19,
+                        "applicable": true
+                      }
+                    ],
+                    "team": "North",
+                    "day": "2026-12-01",
+                    "setting": {
+                      "source": "dialer snapshot",
+                      "cutoff": 19
+                    },
+                    "log": {
+                      "id": "call-North-001",
+                      "timestamp": "2026-12-01T19:05:00+05:30",
+                      "outcome": "denied",
+                      "reason": "time_window"
+                    },
+                    "status": "policy",
+                    "category": "operational",
+                    "next_step": "verify",
+                    "summary": "North sandbox at 19:05 local time: a call was denied. Policy cutoff 19:00, dialer cutoff 19:00. The policy requires the restriction. Confirm the case with Operations."
+                  }
+                }
+              },
+              "steps": [
+                {
+                  "action": "investigate",
+                  "evidence": [],
+                  "elapsed_ms": 12209,
+                  "usage": {
+                    "input_tokens": 10828,
+                    "cached_input_tokens": 7680,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 106,
+                    "reasoning_output_tokens": 0
+                  }
+                },
+                {
+                  "action": "decide",
+                  "evidence": [
+                    "E1"
+                  ],
+                  "elapsed_ms": 9968,
+                  "usage": {
+                    "input_tokens": 10697,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 114,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": null,
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "98fd3232-3171-4386-ba0e-da1e66f6efd9",
+          "version": 5,
+          "created_at": "2026-12-13 10:16:49",
+          "kind": "investigation",
+          "actor": "sandbox",
+          "text": "North sandbox at 19:05 local time: a call was denied. Policy cutoff 19:00, dialer cutoff 19:00. The policy requires the restriction. Confirm the case with Operations.",
+          "category": "operational",
+          "next_step": "verify",
+          "investigation": {
+            "source": "fictional calling sandbox",
+            "teams": [
+              "North"
+            ],
+            "dates": [
+              "2026-12-01"
+            ],
+            "policies": [
+              {
+                "source": "OPS-01 v1",
+                "start": "2025-01-01",
+                "end": "2025-12-31",
+                "cutoff": 20,
+                "applicable": false
+              },
+              {
+                "source": "OPS-01 v2",
+                "start": "2026-01-01",
+                "end": "2026-12-31",
+                "cutoff": 19,
+                "applicable": true
+              }
+            ],
+            "team": "North",
+            "day": "2026-12-01",
+            "setting": {
+              "source": "dialer snapshot",
+              "cutoff": 19
+            },
+            "log": {
+              "id": "call-North-001",
+              "timestamp": "2026-12-01T19:05:00+05:30",
+              "outcome": "denied",
+              "reason": "time_window"
+            },
+            "status": "policy",
+            "category": "operational",
+            "next_step": "verify",
+            "summary": "North sandbox at 19:05 local time: a call was denied. Policy cutoff 19:00, dialer cutoff 19:00. The policy requires the restriction. Confirm the case with Operations."
+          }
+        },
+        {
+          "case_id": "e2f77728-1000-4d75-9d50-e259a0b6e0a7",
+          "version": 2,
+          "created_at": "2026-12-13 10:16:59",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "Sam reports that agents cannot call after 7 PM. The affected team and incident timing are needed to distinguish a defect from a configured calling restriction.\nWhich team experienced the blocked calls, and on what date and at what local time did an agent attempt a call after 7 PM?",
+          "category": "unknown",
+          "next_step": "clarify",
+          "assessment": {
+            "category": "unknown",
+            "next_step": "clarify",
+            "rationale": "Sam reports that agents cannot call after 7 PM. The affected team and incident timing are needed to distinguish a defect from a configured calling restriction.",
+            "evidence": [
+              1
+            ],
+            "missing": [
+              "Affected team",
+              "Incident date",
+              "Specific incident time and timezone"
+            ],
+            "question": "Which team experienced the blocked calls, and on what date and at what local time did an agent attempt a call after 7 PM?",
+            "model_review": {
+              "related": [
+                {
+                  "id": "98fd3232-3171-4386-ba0e-da1e66f6efd9",
+                  "report": "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+                  "similarity": 1.0,
+                  "exact": true,
+                  "category": "operational",
+                  "step": "verify",
+                  "version": 5,
+                  "feedback": null,
+                  "prd": null
+                }
+              ],
+              "proposed": {
+                "kind": "clarify",
+                "category": "unknown",
+                "rationale": "Sam reports that agents cannot call after 7 PM. The affected team and incident timing are needed to distinguish a defect from a configured calling restriction.",
+                "message_ids": [
+                  1
+                ],
+                "evidence_ids": [],
+                "missing": [
+                  "Affected team",
+                  "Incident date",
+                  "Specific incident time and timezone"
+                ],
+                "candidate": null,
+                "question": "Which team experienced the blocked calls, and on what date and at what local time did an agent attempt a call after 7 PM?",
+                "proposal": null
+              },
+              "tool_evidence": {},
+              "steps": [
+                {
+                  "action": "clarify",
+                  "evidence": [],
+                  "elapsed_ms": 9626,
+                  "usage": {
+                    "input_tokens": 10708,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 115,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": null,
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "e2f77728-1000-4d75-9d50-e259a0b6e0a7",
+          "version": 4,
+          "created_at": "2026-12-13 10:17:21",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "South sandbox at 19:05 local time: a call was denied. Policy cutoff 20:00, dialer cutoff 19:00. The dialer stops earlier than policy. Request a settings review.",
+          "category": "operational",
+          "next_step": "escalate",
+          "assessment": {
+            "category": "operational",
+            "next_step": "escalate",
+            "rationale": "South sandbox at 19:05 local time: a call was denied. Policy cutoff 20:00, dialer cutoff 19:00. The dialer stops earlier than policy. Request a settings review.",
+            "evidence": [
+              1,
+              3
+            ],
+            "missing": [],
+            "question": null,
+            "model_review": {
+              "related": [
+                {
+                  "id": "98fd3232-3171-4386-ba0e-da1e66f6efd9",
+                  "report": "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+                  "similarity": 1.0,
+                  "exact": true,
+                  "category": "operational",
+                  "step": "verify",
+                  "version": 5,
+                  "feedback": null,
+                  "prd": null
+                }
+              ],
+              "proposed": {
+                "kind": "decide",
+                "category": "operational",
+                "rationale": "South\u2019s call at 19:05 on 2026-12-01 was denied because the dialer cutoff was 19:00, while OPS-02 permits calls until 20:00. Escalate the configuration mismatch for a settings review.",
+                "message_ids": [
+                  1,
+                  3
+                ],
+                "evidence_ids": [
+                  "E1"
+                ],
+                "missing": [],
+                "candidate": null,
+                "question": null,
+                "proposal": null
+              },
+              "tool_evidence": {
+                "E1": {
+                  "tool": "investigation",
+                  "result": {
+                    "source": "fictional calling sandbox",
+                    "teams": [
+                      "South"
+                    ],
+                    "dates": [
+                      "2026-12-01"
+                    ],
+                    "policies": [
+                      {
+                        "source": "OPS-02 v1",
+                        "start": "2026-01-01",
+                        "end": "2026-12-31",
+                        "cutoff": 20,
+                        "applicable": true
+                      }
+                    ],
+                    "team": "South",
+                    "day": "2026-12-01",
+                    "setting": {
+                      "source": "dialer snapshot",
+                      "cutoff": 19
+                    },
+                    "log": {
+                      "id": "call-South-001",
+                      "timestamp": "2026-12-01T19:05:00+05:30",
+                      "outcome": "denied",
+                      "reason": "time_window"
+                    },
+                    "status": "configuration",
+                    "category": "operational",
+                    "next_step": "escalate",
+                    "summary": "South sandbox at 19:05 local time: a call was denied. Policy cutoff 20:00, dialer cutoff 19:00. The dialer stops earlier than policy. Request a settings review."
+                  }
+                }
+              },
+              "steps": [
+                {
+                  "action": "investigate",
+                  "evidence": [],
+                  "elapsed_ms": 11116,
+                  "usage": {
+                    "input_tokens": 10837,
+                    "cached_input_tokens": 7680,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 113,
+                    "reasoning_output_tokens": 0
+                  }
+                },
+                {
+                  "action": "decide",
+                  "evidence": [
+                    "E1"
+                  ],
+                  "elapsed_ms": 10669,
+                  "usage": {
+                    "input_tokens": 11080,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 106,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": null,
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "e2f77728-1000-4d75-9d50-e259a0b6e0a7",
+          "version": 5,
+          "created_at": "2026-12-13 10:17:21",
+          "kind": "investigation",
+          "actor": "sandbox",
+          "text": "South sandbox at 19:05 local time: a call was denied. Policy cutoff 20:00, dialer cutoff 19:00. The dialer stops earlier than policy. Request a settings review.",
+          "category": "operational",
+          "next_step": "escalate",
+          "investigation": {
+            "source": "fictional calling sandbox",
+            "teams": [
+              "South"
+            ],
+            "dates": [
+              "2026-12-01"
+            ],
+            "policies": [
+              {
+                "source": "OPS-02 v1",
+                "start": "2026-01-01",
+                "end": "2026-12-31",
+                "cutoff": 20,
+                "applicable": true
+              }
+            ],
+            "team": "South",
+            "day": "2026-12-01",
+            "setting": {
+              "source": "dialer snapshot",
+              "cutoff": 19
+            },
+            "log": {
+              "id": "call-South-001",
+              "timestamp": "2026-12-01T19:05:00+05:30",
+              "outcome": "denied",
+              "reason": "time_window"
+            },
+            "status": "configuration",
+            "category": "operational",
+            "next_step": "escalate",
+            "summary": "South sandbox at 19:05 local time: a call was denied. Policy cutoff 20:00, dialer cutoff 19:00. The dialer stops earlier than policy. Request a settings review."
+          }
+        },
+        {
+          "case_id": "8e42f1d6-eb11-4bd1-a963-6af1cc9bd0d0",
+          "version": 2,
+          "created_at": "2026-12-13 10:17:33",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "The 7 PM cutoff could reflect a configured calling restriction or a defect. Incident details are needed to investigate.\nWhich team was affected, on what date and at what exact time was a call blocked, and how late should that team be allowed to call?",
+          "category": "unknown",
+          "next_step": "clarify",
+          "assessment": {
+            "category": "unknown",
+            "next_step": "clarify",
+            "rationale": "The 7 PM cutoff could reflect a configured calling restriction or a defect. Incident details are needed to investigate.",
+            "evidence": [
+              1
+            ],
+            "missing": [
+              "Affected team",
+              "Incident date",
+              "Exact time of a blocked call",
+              "Expected calling hours"
+            ],
+            "question": "Which team was affected, on what date and at what exact time was a call blocked, and how late should that team be allowed to call?",
+            "model_review": {
+              "related": [
+                {
+                  "id": "e2f77728-1000-4d75-9d50-e259a0b6e0a7",
+                  "report": "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+                  "similarity": 1.0,
+                  "exact": true,
+                  "category": "operational",
+                  "step": "escalate",
+                  "version": 5,
+                  "feedback": null,
+                  "prd": null
+                },
+                {
+                  "id": "98fd3232-3171-4386-ba0e-da1e66f6efd9",
+                  "report": "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+                  "similarity": 1.0,
+                  "exact": true,
+                  "category": "operational",
+                  "step": "verify",
+                  "version": 5,
+                  "feedback": null,
+                  "prd": null
+                }
+              ],
+              "proposed": {
+                "kind": "clarify",
+                "category": "unknown",
+                "rationale": "The 7 PM cutoff could reflect a configured calling restriction or a defect. Incident details are needed to investigate.",
+                "message_ids": [
+                  1
+                ],
+                "evidence_ids": [],
+                "missing": [
+                  "Affected team",
+                  "Incident date",
+                  "Exact time of a blocked call",
+                  "Expected calling hours"
+                ],
+                "candidate": null,
+                "question": "Which team was affected, on what date and at what exact time was a call blocked, and how late should that team be allowed to call?",
+                "proposal": null
+              },
+              "tool_evidence": {},
+              "steps": [
+                {
+                  "action": "clarify",
+                  "evidence": [],
+                  "elapsed_ms": 11875,
+                  "usage": {
+                    "input_tokens": 10712,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 115,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": null,
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "8e42f1d6-eb11-4bd1-a963-6af1cc9bd0d0",
+          "version": 4,
+          "created_at": "2026-12-13 10:17:51",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "East sandbox at 19:05 local time: a call was denied. Policy cutoff 20:00, dialer cutoff 20:00. Both windows permit this example. Investigate time-window enforcement.",
+          "category": "bug",
+          "next_step": "escalate",
+          "assessment": {
+            "category": "bug",
+            "next_step": "escalate",
+            "rationale": "East sandbox at 19:05 local time: a call was denied. Policy cutoff 20:00, dialer cutoff 20:00. Both windows permit this example. Investigate time-window enforcement.",
+            "evidence": [
+              1,
+              3
+            ],
+            "missing": [],
+            "question": null,
+            "model_review": {
+              "related": [
+                {
+                  "id": "e2f77728-1000-4d75-9d50-e259a0b6e0a7",
+                  "report": "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+                  "similarity": 1.0,
+                  "exact": true,
+                  "category": "operational",
+                  "step": "escalate",
+                  "version": 5,
+                  "feedback": null,
+                  "prd": null
+                },
+                {
+                  "id": "98fd3232-3171-4386-ba0e-da1e66f6efd9",
+                  "report": "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+                  "similarity": 1.0,
+                  "exact": true,
+                  "category": "operational",
+                  "step": "verify",
+                  "version": 5,
+                  "feedback": null,
+                  "prd": null
+                }
+              ],
+              "proposed": {
+                "kind": "decide",
+                "category": "bug",
+                "rationale": "East\u2019s call was denied at 19:05 on December 1, although both the applicable policy and dialer configuration permit calls until 20:00. The sandbox evidence supports escalating a suspected time-window enforcement defect.",
+                "message_ids": [
+                  1,
+                  3
+                ],
+                "evidence_ids": [
+                  "E1"
+                ],
+                "missing": [
+                  "Root cause of the incorrect time-window denial"
+                ],
+                "candidate": null,
+                "question": null,
+                "proposal": "Escalate the time-window enforcement discrepancy for engineering investigation using call-East-001."
+              },
+              "tool_evidence": {
+                "E1": {
+                  "tool": "investigation",
+                  "result": {
+                    "source": "fictional calling sandbox",
+                    "teams": [
+                      "East"
+                    ],
+                    "dates": [
+                      "2026-12-01"
+                    ],
+                    "policies": [
+                      {
+                        "source": "OPS-03 v1",
+                        "start": "2026-01-01",
+                        "end": "2026-12-31",
+                        "cutoff": 20,
+                        "applicable": true
+                      }
+                    ],
+                    "team": "East",
+                    "day": "2026-12-01",
+                    "setting": {
+                      "source": "dialer snapshot",
+                      "cutoff": 20
+                    },
+                    "log": {
+                      "id": "call-East-001",
+                      "timestamp": "2026-12-01T19:05:00+05:30",
+                      "outcome": "denied",
+                      "reason": "time_window"
+                    },
+                    "status": "suspected_bug",
+                    "category": "bug",
+                    "next_step": "escalate",
+                    "summary": "East sandbox at 19:05 local time: a call was denied. Policy cutoff 20:00, dialer cutoff 20:00. Both windows permit this example. Investigate time-window enforcement."
+                  }
+                }
+              },
+              "steps": [
+                {
+                  "action": "investigate",
+                  "evidence": [],
+                  "elapsed_ms": 9137,
+                  "usage": {
+                    "input_tokens": 10834,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 112,
+                    "reasoning_output_tokens": 0
+                  }
+                },
+                {
+                  "action": "decide",
+                  "evidence": [
+                    "E1"
+                  ],
+                  "elapsed_ms": 9529,
+                  "usage": {
+                    "input_tokens": 11076,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 122,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": null,
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "8e42f1d6-eb11-4bd1-a963-6af1cc9bd0d0",
+          "version": 5,
+          "created_at": "2026-12-13 10:17:51",
+          "kind": "investigation",
+          "actor": "sandbox",
+          "text": "East sandbox at 19:05 local time: a call was denied. Policy cutoff 20:00, dialer cutoff 20:00. Both windows permit this example. Investigate time-window enforcement.",
+          "category": "bug",
+          "next_step": "escalate",
+          "investigation": {
+            "source": "fictional calling sandbox",
+            "teams": [
+              "East"
+            ],
+            "dates": [
+              "2026-12-01"
+            ],
+            "policies": [
+              {
+                "source": "OPS-03 v1",
+                "start": "2026-01-01",
+                "end": "2026-12-31",
+                "cutoff": 20,
+                "applicable": true
+              }
+            ],
+            "team": "East",
+            "day": "2026-12-01",
+            "setting": {
+              "source": "dialer snapshot",
+              "cutoff": 20
+            },
+            "log": {
+              "id": "call-East-001",
+              "timestamp": "2026-12-01T19:05:00+05:30",
+              "outcome": "denied",
+              "reason": "time_window"
+            },
+            "status": "suspected_bug",
+            "category": "bug",
+            "next_step": "escalate",
+            "summary": "East sandbox at 19:05 local time: a call was denied. Policy cutoff 20:00, dialer cutoff 20:00. Both windows permit this example. Investigate time-window enforcement."
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "conflict",
+      "provider": "codex",
+      "passed": true,
+      "error": null,
+      "elapsed_seconds": 44.91,
+      "model_steps": 4,
+      "observations": [
+        {
+          "route": "/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "We need AI to improve agent productivity.",
+            "fixture": "standard"
+          },
+          "status": 200,
+          "step": "clarify",
+          "error": null
+        },
+        {
+          "route": "/cases/9090a50f-8900-4153-944f-f117124d9510/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts.",
+            "version": 2
+          },
+          "status": 200,
+          "step": "await_approval",
+          "error": null
+        },
+        {
+          "route": "/cases/9090a50f-8900-4153-944f-f117124d9510/chat",
+          "input": {
+            "actor": "Lee",
+            "text": "Target 3 minutes.",
+            "version": 5
+          },
+          "status": 200,
+          "step": "resolve_conflict",
+          "error": null
+        },
+        {
+          "route": "/cases/9090a50f-8900-4153-944f-f117124d9510/resolve-conflict",
+          "input": {
+            "actor": "Reviewer",
+            "version": 8,
+            "field": "target",
+            "value": "5 minutes",
+            "reason": "Keep the requester-approved pilot target."
+          },
+          "status": 200,
+          "step": "await_approval",
+          "error": null
+        },
+        {
+          "route": "/cases/9090a50f-8900-4153-944f-f117124d9510/approve",
+          "input": {
+            "actor": "Reviewer",
+            "version": 9
+          },
+          "status": 200,
+          "step": "track_tickets",
+          "error": null
+        }
+      ],
+      "evidence": [
+        {
+          "case_id": "9090a50f-8900-4153-944f-f117124d9510",
+          "version": 2,
+          "created_at": "2026-12-13 10:18:04",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "Sam proposes AI to improve productivity, but the specific workflow problem and expected benefit are unclear.\nWhich part of the agents\u2019 daily workflow causes the biggest productivity bottleneck today, and how does it affect their work?",
+          "category": "unknown",
+          "next_step": "clarify",
+          "assessment": {
+            "category": "unknown",
+            "next_step": "clarify",
+            "rationale": "Sam proposes AI to improve productivity, but the specific workflow problem and expected benefit are unclear.",
+            "evidence": [
+              1
+            ],
+            "missing": [
+              "Specific productivity problem and current workflow",
+              "Affected agent groups",
+              "Current impact and baseline",
+              "Measurable target",
+              "Existing capabilities and constraints"
+            ],
+            "question": "Which part of the agents\u2019 daily workflow causes the biggest productivity bottleneck today, and how does it affect their work?",
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "clarify",
+                "category": "unknown",
+                "rationale": "Sam proposes AI to improve productivity, but the specific workflow problem and expected benefit are unclear.",
+                "message_ids": [
+                  1
+                ],
+                "evidence_ids": [],
+                "missing": [
+                  "Specific productivity problem and current workflow",
+                  "Affected agent groups",
+                  "Current impact and baseline",
+                  "Measurable target",
+                  "Existing capabilities and constraints"
+                ],
+                "candidate": null,
+                "question": "Which part of the agents\u2019 daily workflow causes the biggest productivity bottleneck today, and how does it affect their work?",
+                "proposal": null
+              },
+              "tool_evidence": {},
+              "steps": [
+                {
+                  "action": "clarify",
+                  "evidence": [],
+                  "elapsed_ms": 11389,
+                  "usage": {
+                    "input_tokens": 10702,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 115,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": null,
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "9090a50f-8900-4153-944f-f117124d9510",
+          "version": 4,
+          "created_at": "2026-12-13 10:18:25",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "Sam identified a measurable problem and a mandatory review step. AI-assisted note drafting would introduce a new capability. The knowledge search found no related cases.",
+          "category": "feature",
+          "next_step": "draft_prd",
+          "assessment": {
+            "category": "feature",
+            "next_step": "draft_prd",
+            "rationale": "Sam identified a measurable problem and a mandatory review step. AI-assisted note drafting would introduce a new capability. The knowledge search found no related cases.",
+            "evidence": [
+              1,
+              3
+            ],
+            "missing": [],
+            "question": null,
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "draft",
+                "category": "feature",
+                "rationale": "Sam identified a measurable problem and a mandatory review step. AI-assisted note drafting would introduce a new capability. The knowledge search found no related cases.",
+                "message_ids": [
+                  1,
+                  3
+                ],
+                "evidence_ids": [
+                  "E1"
+                ],
+                "missing": [],
+                "candidate": null,
+                "question": null,
+                "proposal": "Provide operations agents with editable after-call note drafts. Require agents to review and approve each draft before submission. Reduce average note completion time, including review, from 10 minutes to 5 minutes per call. Evaluate AI-assisted drafting against this target while preserving agent control over the final notes."
+              },
+              "tool_evidence": {
+                "E1": {
+                  "tool": "knowledge",
+                  "result": []
+                }
+              },
+              "steps": [
+                {
+                  "action": "knowledge",
+                  "evidence": [],
+                  "elapsed_ms": 10044,
+                  "usage": {
+                    "input_tokens": 10814,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 89,
+                    "reasoning_output_tokens": 0
+                  }
+                },
+                {
+                  "action": "draft",
+                  "evidence": [
+                    "E1"
+                  ],
+                  "elapsed_ms": 10961,
+                  "usage": {
+                    "input_tokens": 10893,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 137,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": "Provide operations agents with editable after-call note drafts. Require agents to review and approve each draft before submission. Reduce average note completion time, including review, from 10 minutes to 5 minutes per call. Evaluate AI-assisted drafting against this target while preserving agent control over the final notes.",
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "9090a50f-8900-4153-944f-f117124d9510",
+          "version": 5,
+          "created_at": "2026-12-13 10:18:25",
+          "kind": "prd",
+          "actor": "product",
+          "text": "PRD revision 1 is ready for review.",
+          "category": "feature",
+          "next_step": "await_approval",
+          "prd": {
+            "revision": 1,
+            "request": "We need AI to improve agent productivity.",
+            "problem": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts.",
+            "users": [
+              "agent",
+              "agents"
+            ],
+            "sources": [
+              {
+                "version": 1,
+                "actor": "Sam",
+                "text": "We need AI to improve agent productivity."
+              },
+              {
+                "version": 3,
+                "actor": "Sam",
+                "text": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts."
+              }
+            ],
+            "decisions": [],
+            "conflicts": {},
+            "open_questions": [],
+            "baseline": "10 minutes",
+            "target": "5 minutes",
+            "proposed_solution": "Provide an editable note draft with a manual entry fallback.",
+            "acceptance_criteria": [
+              "Users can complete the workflow manually when assistance is unavailable.",
+              "A user can review and change suggested content before saving.",
+              "Users must review drafts.",
+              "Compare the same workflow for the same user group against 10 minutes. Report whether the pilot reached 5 minutes."
+            ],
+            "alternatives": [
+              "Pilot a reusable template without AI.",
+              "Simplify the manual process."
+            ],
+            "dependencies_to_verify": [
+              "Existing workflow capabilities",
+              "Access to baseline and pilot metrics"
+            ],
+            "edge_cases": [
+              "Missing input",
+              "Interrupted sessions",
+              "Assistance unavailable"
+            ],
+            "agent_proposal": "Provide operations agents with editable after-call note drafts. Require agents to review and approve each draft before submission. Reduce average note completion time, including review, from 10 minutes to 5 minutes per call. Evaluate AI-assisted drafting against this target while preserving agent control over the final notes."
+          }
+        },
+        {
+          "case_id": "9090a50f-8900-4153-944f-f117124d9510",
+          "version": 7,
+          "created_at": "2026-12-13 10:18:36",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "The recorded stakeholder requirements disagree. The reviewer must resolve the conflict.",
+          "category": "feature",
+          "next_step": "draft_prd",
+          "assessment": {
+            "category": "feature",
+            "next_step": "draft_prd",
+            "rationale": "The recorded stakeholder requirements disagree. The reviewer must resolve the conflict.",
+            "evidence": [
+              1,
+              3,
+              6
+            ],
+            "missing": [],
+            "question": null,
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "draft",
+                "category": "feature",
+                "rationale": "The recorded stakeholder requirements disagree. The reviewer must resolve the conflict.",
+                "message_ids": [
+                  1,
+                  3,
+                  6
+                ],
+                "evidence_ids": [
+                  "E1"
+                ],
+                "missing": [
+                  "Reviewer resolution of Sam\u2019s 5-minute target versus Lee\u2019s 3-minute target."
+                ],
+                "candidate": null,
+                "question": null,
+                "proposal": "Provide AI-assisted after-call note drafts for operations agents, with mandatory agent review. Measure total note completion time, including review, against the current 10-minute baseline. Evaluate whether assisted drafting reduces completion time. Route Sam\u2019s 5-minute target and Lee\u2019s 3-minute target to the reviewer for resolution before finalizing acceptance criteria."
+              },
+              "tool_evidence": {
+                "E1": {
+                  "tool": "knowledge",
+                  "result": []
+                }
+              },
+              "steps": [
+                {
+                  "action": "draft",
+                  "evidence": [
+                    "E1"
+                  ],
+                  "elapsed_ms": 10352,
+                  "usage": {
+                    "input_tokens": 11021,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 163,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": "Provide AI-assisted after-call note drafts for operations agents, with mandatory agent review. Measure total note completion time, including review, against the current 10-minute baseline. Evaluate whether assisted drafting reduces completion time. Route Sam\u2019s 5-minute target and Lee\u2019s 3-minute target to the reviewer for resolution before finalizing acceptance criteria.",
+              "before_conflict_routing": {
+                "kind": "draft",
+                "category": "feature",
+                "rationale": "AI-assisted note drafting introduces a new capability. Sam and Lee propose conflicting targets, so the revised requirement should preserve both for reviewer resolution.",
+                "message_ids": [
+                  1,
+                  3,
+                  6
+                ],
+                "evidence_ids": [
+                  "E1"
+                ],
+                "missing": [
+                  "Reviewer resolution of Sam\u2019s 5-minute target versus Lee\u2019s 3-minute target."
+                ],
+                "candidate": null,
+                "question": null,
+                "proposal": "Provide AI-assisted after-call note drafts for operations agents, with mandatory agent review. Measure total note completion time, including review, against the current 10-minute baseline. Evaluate whether assisted drafting reduces completion time. Route Sam\u2019s 5-minute target and Lee\u2019s 3-minute target to the reviewer for resolution before finalizing acceptance criteria."
+              }
+            }
+          }
+        },
+        {
+          "case_id": "9090a50f-8900-4153-944f-f117124d9510",
+          "version": 8,
+          "created_at": "2026-12-13 10:18:36",
+          "kind": "prd",
+          "actor": "product",
+          "text": "Resolve conflicting requirements: target",
+          "category": "feature",
+          "next_step": "resolve_conflict",
+          "prd": {
+            "revision": 2,
+            "request": "We need AI to improve agent productivity.",
+            "problem": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts.",
+            "users": [
+              "agent",
+              "agents"
+            ],
+            "sources": [
+              {
+                "version": 1,
+                "actor": "Sam",
+                "text": "We need AI to improve agent productivity."
+              },
+              {
+                "version": 3,
+                "actor": "Sam",
+                "text": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts."
+              },
+              {
+                "version": 6,
+                "actor": "Lee",
+                "text": "Target 3 minutes."
+              }
+            ],
+            "decisions": [],
+            "conflicts": {
+              "target": {
+                "5 minutes": [
+                  3
+                ],
+                "3 minutes": [
+                  6
+                ]
+              }
+            },
+            "open_questions": [],
+            "baseline": "10 minutes",
+            "target": null,
+            "proposed_solution": "Provide an editable note draft with a manual entry fallback.",
+            "acceptance_criteria": [
+              "Users can complete the workflow manually when assistance is unavailable.",
+              "A user can review and change suggested content before saving.",
+              "Users must review drafts."
+            ],
+            "alternatives": [
+              "Pilot a reusable template without AI.",
+              "Simplify the manual process."
+            ],
+            "dependencies_to_verify": [
+              "Existing workflow capabilities",
+              "Access to baseline and pilot metrics"
+            ],
+            "edge_cases": [
+              "Missing input",
+              "Interrupted sessions",
+              "Assistance unavailable"
+            ]
+          }
+        },
+        {
+          "case_id": "9090a50f-8900-4153-944f-f117124d9510",
+          "version": 9,
+          "created_at": "2026-12-13 10:18:36",
+          "kind": "prd",
+          "actor": "Reviewer",
+          "text": "PRD revision 3 is ready for review.",
+          "category": "feature",
+          "next_step": "await_approval",
+          "prd": {
+            "revision": 3,
+            "request": "We need AI to improve agent productivity.",
+            "problem": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts.",
+            "users": [
+              "agent",
+              "agents"
+            ],
+            "sources": [
+              {
+                "version": 1,
+                "actor": "Sam",
+                "text": "We need AI to improve agent productivity."
+              },
+              {
+                "version": 3,
+                "actor": "Sam",
+                "text": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts."
+              },
+              {
+                "version": 6,
+                "actor": "Lee",
+                "text": "Target 3 minutes."
+              }
+            ],
+            "decisions": [
+              {
+                "actor": "Reviewer",
+                "version": 8,
+                "field": "target",
+                "value": "5 minutes",
+                "reason": "Keep the requester-approved pilot target.",
+                "options": {
+                  "5 minutes": [
+                    3
+                  ],
+                  "3 minutes": [
+                    6
+                  ]
+                }
+              }
+            ],
+            "conflicts": {},
+            "open_questions": [],
+            "baseline": "10 minutes",
+            "target": "5 minutes",
+            "proposed_solution": "Provide an editable note draft with a manual entry fallback.",
+            "acceptance_criteria": [
+              "Users can complete the workflow manually when assistance is unavailable.",
+              "A user can review and change suggested content before saving.",
+              "Users must review drafts.",
+              "Compare the same workflow for the same user group against 10 minutes. Report whether the pilot reached 5 minutes."
+            ],
+            "alternatives": [
+              "Pilot a reusable template without AI.",
+              "Simplify the manual process."
+            ],
+            "dependencies_to_verify": [
+              "Existing workflow capabilities",
+              "Access to baseline and pilot metrics"
+            ],
+            "edge_cases": [
+              "Missing input",
+              "Interrupted sessions",
+              "Assistance unavailable"
+            ]
+          }
+        },
+        {
+          "case_id": "9090a50f-8900-4153-944f-f117124d9510",
+          "version": 10,
+          "created_at": "2026-12-13 10:18:36",
+          "kind": "approval",
+          "actor": "Reviewer",
+          "text": "Approved revision 3 and created local tickets.",
+          "category": "feature",
+          "next_step": "track_tickets",
+          "approval": {
+            "prd_version": 9,
+            "revision": 3,
+            "tickets": [
+              {
+                "id": "9090a50f-8900-4153-944f-f117124d9510-3-1",
+                "revision": 3,
+                "status": "open",
+                "title": "Implement pilot",
+                "description": "Provide an editable note draft with a manual entry fallback.",
+                "acceptance_criteria": [
+                  "Users can complete the workflow manually when assistance is unavailable.",
+                  "A user can review and change suggested content before saving.",
+                  "Users must review drafts."
+                ]
+              },
+              {
+                "id": "9090a50f-8900-4153-944f-f117124d9510-3-2",
+                "revision": 3,
+                "status": "open",
+                "title": "Measure pilot outcome",
+                "description": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts.",
+                "acceptance_criteria": [
+                  "Compare the same workflow for the same user group against 10 minutes. Report whether the pilot reached 5 minutes."
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "failed-repair",
+      "provider": "codex",
+      "passed": false,
+      "error": "Invalid model response. Case is pending assessment.",
+      "elapsed_seconds": 41.22,
+      "model_steps": 1,
+      "observations": [
+        {
+          "route": "/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "The collection dashboard is showing incorrect numbers.",
+            "fixture": "failed_repair"
+          },
+          "status": 200,
+          "step": "clarify",
+          "error": null
+        },
+        {
+          "route": "/cases/fc70a16c-ab81-4d3a-9985-e0f22774cbad/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "North on 2026-12-01. The payments ledger should show 1200 but the dashboard showed 1500.",
+            "version": 2
+          },
+          "status": 200,
+          "step": "assess",
+          "error": "Invalid model response. Case is pending assessment."
+        }
+      ],
+      "evidence": [
+        {
+          "case_id": "fc70a16c-ab81-4d3a-9985-e0f22774cbad",
+          "version": 2,
+          "created_at": "2026-12-13 10:18:47",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "Sam reported incorrect collections dashboard figures, but the affected scope and expected versus actual values are missing.\nWhich team, date range and filters are affected, and what value does the dashboard show for the incorrect metric compared with what you expected?",
+          "category": "bug",
+          "next_step": "clarify",
+          "assessment": {
+            "category": "bug",
+            "next_step": "clarify",
+            "rationale": "Sam reported incorrect collections dashboard figures, but the affected scope and expected versus actual values are missing.",
+            "evidence": [
+              1
+            ],
+            "missing": [
+              "Affected team or account",
+              "Date range and dashboard filters",
+              "Affected metric",
+              "Expected and actual values"
+            ],
+            "question": "Which team, date range and filters are affected, and what value does the dashboard show for the incorrect metric compared with what you expected?",
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "clarify",
+                "category": "bug",
+                "rationale": "Sam reported incorrect collections dashboard figures, but the affected scope and expected versus actual values are missing.",
+                "message_ids": [
+                  1
+                ],
+                "evidence_ids": [],
+                "missing": [
+                  "Affected team or account",
+                  "Date range and dashboard filters",
+                  "Affected metric",
+                  "Expected and actual values"
+                ],
+                "candidate": null,
+                "question": "Which team, date range and filters are affected, and what value does the dashboard show for the incorrect metric compared with what you expected?",
+                "proposal": null
+              },
+              "tool_evidence": {},
+              "steps": [
+                {
+                  "action": "clarify",
+                  "evidence": [],
+                  "elapsed_ms": 9799,
+                  "usage": {
+                    "input_tokens": 10706,
+                    "cached_input_tokens": 7680,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 112,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": null,
+              "before_conflict_routing": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 CredResolve is an operations desk for synthetic cases. It takes an ambiguous report through investigation or a product requirements document (PRD), routes it to the appropriate reviewer, and records the requester’s response. The case timeline links to evidence, tested repair candidates, approvals and delivery history.
 
-[Watch the captioned walkthrough](docs/CredResolve-demo.mp4) · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Demo guide](docs/WALKTHROUGH.md)
+[Watch the narrated walkthrough](docs/CredResolve-demo.mp4) · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Demo guide](docs/WALKTHROUGH.md)
 
 ## Run locally
 
@@ -41,7 +41,7 @@ python -m scripts.evaluate --mode offline
 python -m scripts.evaluate --mode default --out evaluation.json
 ```
 
-For the Chrome check and captioned recording, install `requirements-demo.txt` and run `python -m scripts.browser_check` or `python -m scripts.record_demo`. Recording replaces the current walkthrough and uses a temporary offline workspace.
+Install `requirements-demo.txt` and run `python -m scripts.browser_check` for the Chrome check. On macOS, run `python -m scripts.record_demo --out demo-local.mp4` to reproduce the narrated video in a temporary offline workspace. The recorder uses the installed “Flo (English (US))” voice. Use `--voice` to choose another installed voice.
 
 ### Optional draft pull requests
 
@@ -50,6 +50,16 @@ Seed a separate authorized sandbox repository with the exact current `credresolv
 ### Docker
 
 Docker Compose binds to loopback on port 8080 and persists the case database and the container’s Codex sign-in in separate volumes. Run `docker compose up -d --build --wait`, `docker compose exec app codex login --device-auth`, and `docker compose exec app python -m scripts.setup_container`. Pass `CRED_PROVIDER=offline` or Bedrock settings through the shell before starting Compose if needed. The container build requires Docker verification.
+
+## Submission contents
+
+| Deliverable | Location |
+| --- | --- |
+| Local application, source, and sandbox | [Application package](credresolve/) and repository history |
+| Setup and sample cases | [Local setup](#run-locally), [configuration example](.env.example), and [walkthrough](docs/WALKTHROUGH.md) |
+| Architecture, decision log, and limitations | [Architecture notes](docs/ARCHITECTURE.md) |
+| Evaluation runner, test suite, and live results | [Evaluation notes](docs/EVALUATION.md), [runner](scripts/evaluate.py), and [tests](tests/) |
+| Narrated UI demonstration | [MP4 walkthrough](docs/CredResolve-demo.mp4) |
 
 ## Layout
 
