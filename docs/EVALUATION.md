@@ -32,7 +32,7 @@ On 13 December 2026, all five scenarios passed together in one run from a clean 
 | Stakeholder conflict | 48.32 s | 4 |
 | Failed repair | 27.19 s | 3 |
 
-**40 automated tests passed**, along with **5/5 offline scenarios** and the Chrome workflows at desktop and phone widths. The [narrated three-minute walkthrough](CredResolve-demo.mp4) shows the current UI using a separate offline rehearsal workspace. The [offline results](evaluation-release-offline.json) measure the application and sandbox without model inference.
+**40 automated tests passed**, along with **5/5 offline scenarios** and the Chrome workflows at desktop and phone widths. The [3:23 narrated walkthrough](CredResolve-demo.mp4) records the current UI and includes chapters for the five scenarios. It uses a separate offline rehearsal workspace. The [offline results](evaluation-release-offline.json) measure the application and sandbox without model inference.
 
 The [initial clean run](archive/evaluation-clean-first-pass.json) passed four scenarios and stopped on a rejected model response during the failed-repair turn. The repair flow now records review or escalation directly from the completed sandbox checks. Earlier [live](evaluation-codex.json), [focused conflict](evaluation-codex-conflict.json), and [offline](evaluation-offline.json) results remain available.
 
