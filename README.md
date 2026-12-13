@@ -41,7 +41,7 @@ python -m scripts.evaluate --mode offline
 python -m scripts.evaluate --mode default --out evaluation.json
 ```
 
-Install `requirements-demo.txt` and run `python -m scripts.browser_check` for the Chrome check. On macOS, run `python -m scripts.record_demo --out demo-local.mp4` to reproduce the narrated video in a temporary offline workspace. The recorder uses the installed “Flo (English (US))” voice. Use `--voice` to choose another installed voice.
+Install `requirements-demo.txt` and run `python -m scripts.browser_check` for the Chrome check. The [submission video](docs/CredResolve-demo.mp4) is a continuous browser recording with separately edited narration. On macOS, `python -m scripts.record_demo --out demo-local.mp4` generates a separate still-frame walkthrough in a temporary offline workspace. Use `--voice` to select an installed macOS voice for that walkthrough.
 
 ### Optional draft pull requests
 

@@ -17,7 +17,7 @@ The [narrated video](CredResolve-demo.mp4) shows all five scenarios in the curre
 
 **What is autonomous?** The app persists the message, assesses intent, checks policy evidence, runs approved local tools and evaluates candidates without a separate command at each step. Human decisions still control approval and outcome verification. A patch is never automatically published.
 
-**Where can it be wrong?** Inspect the blank invoice trace. The model could not classify a novel symptom. The guard replaced verify with clarify. A general model benchmark would require unseen scenarios and human grading of each question.
+**Where can it be wrong?** In the [older Qwen intake experiment](archive/live_results.json), the blank-invoice report stayed unclassified. Validation changed the proposed action from verification to clarification. The [live Codex evaluation](evaluation-release-codex.json) covers five separate workflow scenarios. Measuring general accuracy would require unseen examples and human grading of the questions.
 
 **Why retain both raw and final decisions?** It lets you distinguish model errors from errors in the prior, validators or tool routing. Open Assessment details and compare the model review with the persisted action.
 
