@@ -64,6 +64,25 @@ class CompletionTests(unittest.TestCase):
         self.assertTrue(all(attempt['failures'] for attempt in report['attempts']))
         self.assertNotIn('patch', report)
 
+    def test_completed_failed_checks_escalate_without_another_model_response(self):
+        client = TestClient(create_app(self.path, provider="codex"))
+        common = dict(category="bug", rationale="Inspect reconciled totals.",
+                      message_ids=[1], evidence_ids=[], missing=[], candidate=None,
+                      question=None, proposal=None)
+        actions = [
+            dict(common, kind="investigate"),
+            dict(common, kind="test", evidence_ids=["E1"], candidate="exclude_pending"),
+            dict(common, kind="test", evidence_ids=["E1", "E2"], candidate="settled_only"),
+            dict(common, kind="decide", evidence_ids=["E1", "E3"]),
+        ]
+        replies = [(json.dumps(action), {"output_tokens": 20}) for action in actions]
+        with patch("credresolve.agent.decide", side_effect=replies):
+            case = client.post("/chat", json={"actor": "Sam", "fixture": "failed_repair",
+                "text": "Collection dashboard wrong North 2026-12-01 expected 1200 got 1500"}).json()
+        self.assertEqual(case["next_step"], "escalate")
+        self.assertEqual(len(case["events"][-1]["resolution"]["attempts"]), 2)
+        self.assertNotIn("patch", case["events"][-1]["resolution"])
+
     def test_engineer_review_then_requester_verification(self):
         with patch.dict('os.environ', {'CRED_PROVIDER': 'offline'}):
             client = TestClient(create_app(self.path))

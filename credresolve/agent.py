@@ -11,7 +11,7 @@ from credresolve.case_scope import match_call
 from credresolve.providers import ProviderError, decide
 from credresolve.product import draft
 from credresolve.reasoning import Assessment, Category, PROMPT
-from credresolve.resolution import resolve
+from credresolve.resolution import candidate_names, resolve
 
 
 class Action(BaseModel):
@@ -36,9 +36,9 @@ Pick one action at a time.
 - knowledge: retrieve local related cases before drafting or making a duplicate claim.
 - investigate: request scoped collections or calling evidence. Use category bug for a dashboard
   discrepancy. For calling, investigate once the team, date and incident time are supplied.
-- test: select a candidate after a reproduced collections discrepancy. If only pending payments
-  caused it, start with exclude_pending. If that fails, test settled_only. Otherwise test
-  settled_only directly. Cite the investigation ID. Run no more than two different candidates.
+- test: when collections evidence demonstrates a discrepancy, select one of the available
+  candidates and cite the investigation ID. The server runs regression checks, tests the other
+  available candidate if necessary, and records the outcome.
 - draft: propose a concise requirement solution grounded in the supplied baseline, target and
   constraints. Cite the knowledge tool. Before drafting, confirm users, pain and measures.
   When a stakeholder adds a competing requirement, preserve all attributed positions.
@@ -64,6 +64,7 @@ def run(provider, case, matches):
     requirements = draft(events)
     formal_conflict = has_prd and bool(requirements["conflicts"])
     intervention = None
+    sandbox_decision = False
 
     def remember(kind, data):
         key = f"E{len(evidence) + 1}"
@@ -78,6 +79,8 @@ def run(provider, case, matches):
             raise ProviderError("The model turn reached its time limit. Retry assessment.")
         context = dict(history=history, newest_message=messages[-1]["version"], evidence=evidence,
                        has_prd=has_prd, fixture=case["fixture"])
+        if finding and finding["status"] == "reproduced":
+            context["available_candidates"] = candidate_names(finding)
         if any(row["tool"] == "knowledge" for row in evidence.values()):
             context["requirement_facts"] = {name: requirements[name] for name in
                 ("problem", "users", "baseline", "target", "open_questions", "conflicts")}
@@ -117,22 +120,22 @@ def run(provider, case, matches):
             continue
         if action.kind == "test":
             cites_finding = any(evidence[key]["tool"] == "investigation" for key in action.evidence_ids)
-            used = {attempt["candidate"] for attempt in repairs}
             if (not finding or finding["status"] != "reproduced" or not cites_finding
-                    or not action.candidate or action.candidate in used or len(repairs) >= 2
-                    or (report and report.get("patch"))):
+                    or action.candidate not in candidate_names(finding)):
                 raise ValueError("Candidate is unavailable in the current investigation")
-            report = resolve(finding, case["version"] + 2, case["fixture"], action.candidate)
-            if not report["attempts"]:
-                raise ValueError("Candidate is unsupported for this evidence")
-            repairs += report["attempts"]
-            remember("candidate", {k: v for k, v in report.items() if k != "patch"})
-            continue
-        if action.kind == "decide" and report is None and finding and finding["next_step"] == "propose_fix":
+            order = (action.candidate, *(name for name in candidate_names(finding) if name != action.candidate))
+            for name in order:
+                report = resolve(finding, case["version"] + 2, case["fixture"], name)
+                repairs += report["attempts"]
+                remember("candidate", {k: v for k, v in report.items() if k != "patch"})
+                if report.get("patch") or not report["attempts"] or report["attempts"][-1].get("error"):
+                    break
+            sandbox_decision = True
+            action = action.model_copy(update=dict(kind="decide", category="bug",
+                                                   evidence_ids=list(evidence), candidate=None))
+            break
+        if action.kind == "decide" and finding and finding["next_step"] == "propose_fix":
             raise ValueError("Reproduced defects require tested candidates")
-        if (action.kind == "decide" and report and not report.get("patch") and len(repairs) < 2
-                and not repairs[-1].get("error") and set(finding["effect_of_removal"]) == {"pending"}):
-            raise ValueError("Retry the failed pending-only candidate with settled_only")
         if action.kind == "draft" and (action.category not in {"feature", "enhancement"} or
                                       not any(evidence[key]["tool"] == "knowledge" for key in action.evidence_ids)):
             raise ValueError("Draft requires a product request and a knowledge check")
@@ -164,7 +167,7 @@ def run(provider, case, matches):
                             missing=action.missing if question else [], question=question)
     assessment._audit = dict(related=matches[:5], proposed=action.model_dump(), tool_evidence=evidence,
                              steps=trace, proposal=action.proposal if action.kind == "draft" else None,
-                             before_conflict_routing=intervention)
+                             before_conflict_routing=intervention, finalized_by_sandbox=sandbox_decision)
     if report:
         report["attempts"] = repairs
     return assessment, finding if action.kind == "decide" else None, report if action.kind == "decide" else None

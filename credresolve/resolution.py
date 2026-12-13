@@ -21,6 +21,12 @@ def review_patch(name):
                                 fromfile="a/credresolve/sandbox.py", tofile="b/credresolve/sandbox.py"))
 
 
+def candidate_names(finding):
+    if set(finding["effect_of_removal"]) == {"pending"}:
+        return ("exclude_pending", "settled_only")
+    return ("settled_only",)
+
+
 def resolve(finding, version, fixture="standard", selection=None):
     attempts = []
     report = dict(investigation_version=version, reproduction=finding["summary"],
@@ -31,16 +37,15 @@ def resolve(finding, version, fixture="standard", selection=None):
         report["summary"] = "Baseline changed or regression checks missing. Reproduce again."
         return report
 
-    candidates = []
-    if set(finding["effect_of_removal"]) == {"pending"}:
-        candidates.append(("exclude_pending", sandbox.exclude_pending,
-                           "Test whether excluding pending payments is sufficient."))
-    candidates.append(("settled_only", sandbox.settled_only,
-                       "Apply the settlement rule to every payment status."))
-    if selection:
-        candidates = [candidate for candidate in candidates if candidate[0] == selection]
+    candidates = {
+        "exclude_pending": (sandbox.exclude_pending, "Test whether excluding pending payments is sufficient."),
+        "settled_only": (sandbox.settled_only, "Apply the settlement rule to every payment status."),
+    }
 
-    for name, calculate, hypothesis in candidates:
+    for name in candidate_names(finding):
+        if selection and name != selection:
+            continue
+        calculate, hypothesis = candidates[name]
         attempt = dict(candidate=name, hypothesis=hypothesis, passed=False)
         attempts.append(attempt)
         try:
