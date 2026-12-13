@@ -1,10 +1,9 @@
 *
 !Dockerfile
 !requirements.txt
-!*.py
-!web/
-!web/**
-test*.py
-browser_check.py
-evaluate_live.py
-record_demo.py
+!credresolve/
+!credresolve/**
+!scripts/
+!scripts/__init__.py
+!scripts/setup_container.py
+**/__pycache__/

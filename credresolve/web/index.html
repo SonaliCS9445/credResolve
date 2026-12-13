@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CredResolve | Agent workspace</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="stylesheet" href="/assets/style.css"><script defer src="/assets/app.js"></script></head>
+<body class="locked">
+<section id="gate"><form id="login"><div class="eyebrow">CredResolve / Operations desk</div><h1 id="heading">Opening workspace</h1><p id="intro"></p><div id="fields"></div><p id="warning" role="alert"></p><button class="solid" disabled>Sign in</button></form></section>
+<aside id="workspace-nav" aria-label="Workspace navigation">
+<div class="brand"><img src="/assets/favicon.svg" width="28" height="28" alt="">CredResolve</div>
+<button data-go="new" class="primary"><b aria-hidden="true">+</b> New case</button>
+<nav><button data-go="cases"><i data-icon="folder"></i>All cases <small id="count"></small></button>
+<button data-go="tickets"><i data-icon="ticket"></i>Tickets</button>
+<button data-go="follow-ups"><i data-icon="bell"></i>Follow-ups <small id="pending"></small></button></nav>
+<div id="recent" aria-label="Recent cases"></div>
+<footer><input id="actor" type="hidden"><strong id="profile"></strong><button id="logout">Sign out</button></footer>
+</aside>
+<main>
+<header class="workspace-bar"><div class="workspace-bar-inner"><button id="menu" type="button" aria-label="Toggle navigation" aria-controls="workspace-nav" aria-expanded="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><strong id="crumb">New case</strong><small id="provider">Loading provider</small></div></header>
+<div id="workspace-scroll">
+<div id="notice" role="status"></div>
+<section id="view"></section>
+</div>
+<div id="composer-dock"><form id="composer" hidden><textarea required maxlength="8000" aria-label="Case message" aria-describedby="composer-shortcut" placeholder="Describe the issue or idea…" rows="1"></textarea>
+<span id="composer-shortcut" class="sr-only">Enter to send. Shift + Enter for a new line.</span>
+<button class="send" type="submit" aria-label="Send message" title="Send message (Enter)"><i data-icon="send" aria-hidden="true"></i></button></form></div>
+</main></body></html>
