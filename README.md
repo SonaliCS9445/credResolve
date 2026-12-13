@@ -1,57 +1,71 @@
-# credResolve
+# CredResolve
 
-CredResolve is a local product and engineering agent for synthetic operations cases. It collects evidence, tests proposed dashboard changes, drafts product requirements and follows approved work through requester verification.
+CredResolve is an operations desk for synthetic cases. It takes an ambiguous report through investigation or a product requirements document (PRD), routes it to the appropriate reviewer, and records the requester’s response. The case timeline links to evidence, tested repair candidates, approvals and delivery history.
 
-**Start here** &middot; [Captioned walkthrough](CredResolve-demo.mp4) | [Architecture and decision log](ARCHITECTURE.md) | [Evaluation](EVALUATION.md) | [Interview guide](WALKTHROUGH.md)
+[Watch the narrated walkthrough](docs/CredResolve-demo.mp4) · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Demo guide](docs/WALKTHROUGH.md)
 
-## Run on Windows
+## Run locally
 
-From a clean checkout with Python 3.14, open PowerShell in the project directory.
+Use Python 3.14 and a signed-in [Codex CLI](https://developers.openai.com/codex/cli/). Create a virtual environment, activate it, and install the runtime dependencies.
 
-    python -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-    .\.venv\Scripts\python.exe -m uvicorn backend:create_app --factory --host 127.0.0.1 --port 8000
+```sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+codex login status
+python -m uvicorn credresolve.backend:create_app --factory --host 127.0.0.1 --port 8000
+```
 
-Visit [the dashboard](http://127.0.0.1:8000/). On first use set three different local passwords (12 to 128 characters each). Sign in as Sam to start a case. Lee is the engineer and Reviewer approves requirements. All accounts share a single workspace. See [account setup](ACCESS.md). Use only synthetic information.
+On Windows, use PowerShell and activate with `& .\.venv\Scripts\Activate.ps1`. If needed, run `codex login`. Open [the local desk](http://127.0.0.1:8000), set three distinct passwords, and sign in as Sam to create a case, Lee to review repairs and deliver work, or Reviewer to approve product requirements. [Account setup](docs/ACCESS.md)
 
-This command starts the offline rules baseline. For model-generated assessment and questions follow [local AI setup](LOCAL_AI.md). The live dashboard runs on port 8001 with a separate llama.cpp process. The 1.12 GB model, runtime binaries, accounts and database are excluded from the submission. The model requires no paid API key.
+The active provider appears in the header. Set `CRED_PROVIDER` before starting the server:
 
-## Five evaluation scenarios
+| Provider | Configuration |
+| --- | --- |
+| Codex CLI | Default. Set `CRED_CODEX_BIN` or `CRED_CODEX_MODEL` only if needed. |
+| Amazon Ergo‑1.0 | Set `CRED_PROVIDER=bedrock`, `AWS_BEARER_TOKEN_BEDROCK`, and optionally `AWS_REGION` (default `us-west-2`). The default profile is `global.amazon.ergo-1.0`. Set `CRED_BEDROCK_MODEL=us.amazon.ergo-1.0` for US routing from a supported US Region. |
+| Offline rehearsal | Set `CRED_PROVIDER=offline` to run the local deterministic workflow without model calls. |
+| Local alternatives | See the [Qwen and Ollama guide](docs/LOCAL_AI.md). |
 
-| Scenario | What to enter or do | What to inspect |
-| --- | --- | --- |
-| 1. Ambiguous bug | As Sam, send "The collection dashboard is showing incorrect numbers." Then "North on 2026-12-01 expected 1200 got 1500". | Ledger evidence identifies INR 300 pending. |
-| 2. Ambiguous requirement | Start another case with "We need AI to improve agent productivity." Then "Agents spend 10 minutes on manual notes." Then "Target 5 minutes." | Requirements shows the problem, proposal, alternatives, constraints and metrics. |
-| 3. Incorrect initial diagnosis | Report "The system is not allowing agents to call customers after 7 PM. Please fix this." Then "North team on 2026-12-01." | Inspect the applicable rule and sample denial. Compare South, East and West in the [policy guide](KNOWLEDGE.md). |
-| 4. Conflict | Return to case 2 as Lee and send "Target 3 minutes." As Reviewer, choose a target, record a reason and approve the new revision. | The earlier target survives in revision history. Approval creates two tickets. |
-| 5. Failed resolution | In case 1 expand exclude_pending and settled_only. Run the exhaustion test in the [evaluation guide](EVALUATION.md). | The first fix fails on a reversed payment. If both fail, the agent escalates without a patch. |
+Export variables in your shell or use PowerShell’s `$env:` syntax. [.env.example](.env.example) is a reference for variable names. See the [AWS Ergo model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html) for supported Regions and access. Use synthetic case content with hosted providers. A provider error preserves the last message for **Retry assessment**.
 
-After approval follow the [ownership demo](OWNERSHIP.md). The Knowledge tab shows linked prior reports. An exact repeated report can trigger a duplicate check. For a clean demonstration, set CRED_DATABASE to a new file in an existing directory before launching. Leave the original database in place.
+The default SQLite file is `cases.sqlite` at the repository root, including for existing installations. For a clean rehearsal, set `CRED_DATABASE` to a new path in a writable directory.
 
-## Docker Compose
+## Demonstrate and verify
 
-These files target a local Docker installation with Linux containers. Docker was unavailable on the development machine. The container build is unverified. The app binds to host loopback on port 8080 and uses a named volume for SQLite. For the baseline run
+Use the five sample cards in **New case**, then open **Evidence** or **Requirements** to inspect the result. [Inputs and expected outcomes](docs/WALKTHROUGH.md)
 
-    docker compose up -d --build --wait
-    docker compose exec app python setup_container.py
+```sh
+python -m unittest discover -v
+python -m scripts.evaluate --mode offline
+python -m scripts.evaluate --mode default --out evaluation.json
+```
 
-First-run provisioning must run inside the container because the setup API accepts loopback clients. Open [the container dashboard](http://127.0.0.1:8080/). Use a separate browser profile if the native app is also signed in. Stop with docker compose down. The named volume persists.
+Install `requirements-demo.txt` and run `python -m scripts.browser_check` for the Chrome check. On macOS, run `python -m scripts.record_demo --out demo-local.mp4` to reproduce the narrated video in a temporary offline workspace. The recorder uses the installed “Flo (English (US))” voice. Use `--voice` to choose another installed voice.
 
-For optional local inference, place the verified GGUF at .local-model/qwen.gguf as described in LOCAL_AI.md. In PowerShell run
+### Optional draft pull requests
 
-    $env:CRED_LLAMA_LOCAL="1"
-    docker compose --profile ai up -d --build
-    docker compose logs model
+Seed a separate authorized sandbox repository with the exact current `credresolve/sandbox.py` at that path. Set `CRED_GITHUB_REPOSITORY`, `CRED_GITHUB_BASE` (default `main`), and `CRED_GITHUB_TOKEN` with Contents and Pull requests write access to that sandbox. Restart. Lee can confirm the displayed target on a passing case and create a draft PR. **Download patch** works without GitHub.
 
-Wait for model readiness before sending a message. If starting from an empty volume run the provisioning command above. The model shares the app network namespace and listens on port 8091 inside that namespace only. Stop with docker compose --profile ai down. The server image uses a moving tag and can differ from the tested Windows build.
+### Docker
 
-## Verification and boundaries
+Docker Compose binds to loopback on port 8080 and persists the case database and the container’s Codex sign-in in separate volumes. Run `docker compose up -d --build --wait`, `docker compose exec app codex login --device-auth`, and `docker compose exec app python -m scripts.setup_container`. Pass `CRED_PROVIDER=offline` or Bedrock settings through the shell before starting Compose if needed. The container build requires Docker verification.
 
-Run the tests and replay the recorded intake evaluation without a model.
+## Submission contents
 
-    .\.venv\Scripts\python.exe -m unittest discover -v
-    .\.venv\Scripts\python.exe evaluate_live.py --replay
+| Deliverable | Location |
+| --- | --- |
+| Local application, source, and sandbox | [Application package](credresolve/) and repository history |
+| Setup and sample cases | [Local setup](#run-locally), [configuration example](.env.example), and [walkthrough](docs/WALKTHROUGH.md) |
+| Architecture, decision log, and limitations | [Architecture notes](docs/ARCHITECTURE.md) |
+| Evaluation runner, test suite, and live results | [Evaluation notes](docs/EVALUATION.md), [runner](scripts/evaluate.py), and [tests](tests/) |
+| Narrated UI demonstration | [MP4 walkthrough](docs/CredResolve-demo.mp4) |
 
-For optional Chrome checks install requirements-demo.txt and run browser_check.py. To rebuild the captioned walkthrough run record_demo.py with the local model enabled. It captures real dashboard states from a temporary workspace and edits out waiting time. Recording replaces CredResolve-demo.mp4.
+## Layout
 
-The sandbox produces a reviewable diff using predefined Python candidates. It never applies the change or opens a remote PR. PRDs use templates. Tickets, reminders and escalations remain local. Authentication is for a trusted single-computer demo. See [limitations](ARCHITECTURE.md#limitations) before evaluating deployment beyond localhost.
+| Directory | Contents |
+| --- | --- |
+| `credresolve/` | FastAPI app, workflows, providers, fixtures and browser assets |
+| `tests/` | Isolated workflow, provider and integration tests |
+| `scripts/` | Scenario evaluation, browser checks, demo recording and container setup |
+| `docs/` | Current walkthrough, evaluation and historical artifacts |

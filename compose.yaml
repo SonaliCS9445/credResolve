@@ -5,8 +5,11 @@ services:
       - "127.0.0.1:8080:8000"
     volumes:
       - cases:/data
+      - codex-auth:/home/credresolve/.codex
     environment:
-      CRED_LLAMA_LOCAL: "${CRED_LLAMA_LOCAL:-0}"
+      CRED_PROVIDER: "${CRED_PROVIDER:-codex}"
+      AWS_REGION: "${AWS_REGION:-us-west-2}"
+      AWS_BEARER_TOKEN_BEDROCK: "${AWS_BEARER_TOKEN_BEDROCK:-}"
   model:
     profiles: ["ai"]
     image: ghcr.io/ggml-org/llama.cpp:server
@@ -16,3 +19,4 @@ services:
     command: ["-m", "/models/qwen.gguf", "-c", "8192", "-np", "1", "-t", "4", "--host", "127.0.0.1", "--port", "8091", "--alias", "qwen-local", "--log-disable"]
 volumes:
   cases: {}
+  codex-auth: {}

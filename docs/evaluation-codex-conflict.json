@@ -1,0 +1,543 @@
+{
+  "started_mode": "default",
+  "recorded_at": "2026-12-13T08:45:39.829743+00:00",
+  "synthetic": true,
+  "results": [
+    {
+      "scenario": "conflict",
+      "provider": "codex",
+      "passed": true,
+      "error": null,
+      "elapsed_seconds": 38.13,
+      "model_steps": 4,
+      "observations": [
+        {
+          "route": "/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "We need AI to improve agent productivity.",
+            "fixture": "standard"
+          },
+          "status": 200,
+          "step": "clarify",
+          "error": null
+        },
+        {
+          "route": "/cases/8ec8e84a-812a-4ba2-9c87-95e3f663d457/chat",
+          "input": {
+            "actor": "Sam",
+            "text": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts.",
+            "version": 2
+          },
+          "status": 200,
+          "step": "await_approval",
+          "error": null
+        },
+        {
+          "route": "/cases/8ec8e84a-812a-4ba2-9c87-95e3f663d457/chat",
+          "input": {
+            "actor": "Lee",
+            "text": "Target 3 minutes.",
+            "version": 5
+          },
+          "status": 200,
+          "step": "resolve_conflict",
+          "error": null
+        },
+        {
+          "route": "/cases/8ec8e84a-812a-4ba2-9c87-95e3f663d457/resolve-conflict",
+          "input": {
+            "actor": "Reviewer",
+            "version": 8,
+            "field": "target",
+            "value": "5 minutes",
+            "reason": "Keep the requester-approved pilot target."
+          },
+          "status": 200,
+          "step": "await_approval",
+          "error": null
+        },
+        {
+          "route": "/cases/8ec8e84a-812a-4ba2-9c87-95e3f663d457/approve",
+          "input": {
+            "actor": "Reviewer",
+            "version": 9
+          },
+          "status": 200,
+          "step": "track_tickets",
+          "error": null
+        }
+      ],
+      "evidence": [
+        {
+          "case_id": "8ec8e84a-812a-4ba2-9c87-95e3f663d457",
+          "version": 2,
+          "created_at": "2026-12-13 08:45:11",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "The productivity goal is broad, and AI is a proposed solution. Understanding the current bottleneck will help determine whether a new capability or an improvement is needed.\nWhich task is slowing agents down most, and how does it affect their productivity today?",
+          "category": "unknown",
+          "next_step": "clarify",
+          "assessment": {
+            "category": "unknown",
+            "next_step": "clarify",
+            "rationale": "The productivity goal is broad, and AI is a proposed solution. Understanding the current bottleneck will help determine whether a new capability or an improvement is needed.",
+            "evidence": [
+              1
+            ],
+            "missing": [
+              "Specific productivity bottleneck",
+              "Affected agents and workflows",
+              "Current impact and measurable baseline",
+              "Desired measurable outcome",
+              "Existing capabilities and limitations"
+            ],
+            "question": "Which task is slowing agents down most, and how does it affect their productivity today?",
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "clarify",
+                "category": "unknown",
+                "rationale": "The productivity goal is broad, and AI is a proposed solution. Understanding the current bottleneck will help determine whether a new capability or an improvement is needed.",
+                "message_ids": [
+                  1
+                ],
+                "evidence_ids": [],
+                "missing": [
+                  "Specific productivity bottleneck",
+                  "Affected agents and workflows",
+                  "Current impact and measurable baseline",
+                  "Desired measurable outcome",
+                  "Existing capabilities and limitations"
+                ],
+                "candidate": null,
+                "question": "Which task is slowing agents down most, and how does it affect their productivity today?",
+                "proposal": null
+              },
+              "tool_evidence": {},
+              "steps": [
+                {
+                  "action": "clarify",
+                  "evidence": [],
+                  "elapsed_ms": 9042,
+                  "usage": {
+                    "input_tokens": 11306,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 120,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": null,
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "8ec8e84a-812a-4ba2-9c87-95e3f663d457",
+          "version": 4,
+          "created_at": "2026-12-13 08:45:29",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "Sam identified a manual workflow, affected users, a measurable target and mandatory agent review. Automated note drafting is a new capability. No related cases were found.",
+          "category": "feature",
+          "next_step": "draft_prd",
+          "assessment": {
+            "category": "feature",
+            "next_step": "draft_prd",
+            "rationale": "Sam identified a manual workflow, affected users, a measurable target and mandatory agent review. Automated note drafting is a new capability. No related cases were found.",
+            "evidence": [
+              1,
+              3
+            ],
+            "missing": [],
+            "question": null,
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "draft",
+                "category": "feature",
+                "rationale": "Sam identified a manual workflow, affected users, a measurable target and mandatory agent review. Automated note drafting is a new capability. No related cases were found.",
+                "message_ids": [
+                  1,
+                  3
+                ],
+                "evidence_ids": [
+                  "E1"
+                ],
+                "missing": [],
+                "candidate": null,
+                "question": null,
+                "proposal": "Provide operations agents with automatically generated after-call note drafts that they must review and can edit before submission. Reduce average note completion time from 10 to 5 minutes per call, including review time. Evaluate whether AI-generated drafts achieve this target while maintaining note accuracy and mandatory agent review."
+              },
+              "tool_evidence": {
+                "E1": {
+                  "tool": "knowledge",
+                  "result": []
+                }
+              },
+              "steps": [
+                {
+                  "action": "knowledge",
+                  "evidence": [],
+                  "elapsed_ms": 7837,
+                  "usage": {
+                    "input_tokens": 11420,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 96,
+                    "reasoning_output_tokens": 0
+                  }
+                },
+                {
+                  "action": "draft",
+                  "evidence": [
+                    "E1"
+                  ],
+                  "elapsed_ms": 10236,
+                  "usage": {
+                    "input_tokens": 11499,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 138,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": "Provide operations agents with automatically generated after-call note drafts that they must review and can edit before submission. Reduce average note completion time from 10 to 5 minutes per call, including review time. Evaluate whether AI-generated drafts achieve this target while maintaining note accuracy and mandatory agent review.",
+              "before_conflict_routing": null
+            }
+          }
+        },
+        {
+          "case_id": "8ec8e84a-812a-4ba2-9c87-95e3f663d457",
+          "version": 5,
+          "created_at": "2026-12-13 08:45:29",
+          "kind": "prd",
+          "actor": "product",
+          "text": "PRD revision 1 is ready for review.",
+          "category": "feature",
+          "next_step": "await_approval",
+          "prd": {
+            "revision": 1,
+            "request": "We need AI to improve agent productivity.",
+            "problem": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts.",
+            "users": [
+              "agent",
+              "agents"
+            ],
+            "sources": [
+              {
+                "version": 1,
+                "actor": "Sam",
+                "text": "We need AI to improve agent productivity."
+              },
+              {
+                "version": 3,
+                "actor": "Sam",
+                "text": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts."
+              }
+            ],
+            "decisions": [],
+            "conflicts": {},
+            "open_questions": [],
+            "baseline": "10 minutes",
+            "target": "5 minutes",
+            "proposed_solution": "Provide an editable note draft with a manual entry fallback.",
+            "acceptance_criteria": [
+              "Users can complete the workflow manually when assistance is unavailable.",
+              "A user can review and change suggested content before saving.",
+              "Users must review drafts.",
+              "Compare the same workflow for the same user group against 10 minutes. Report whether the pilot reached 5 minutes."
+            ],
+            "alternatives": [
+              "Pilot a reusable template without AI.",
+              "Simplify the manual process."
+            ],
+            "dependencies_to_verify": [
+              "Existing workflow capabilities",
+              "Access to baseline and pilot metrics"
+            ],
+            "edge_cases": [
+              "Missing input",
+              "Interrupted sessions",
+              "Assistance unavailable"
+            ],
+            "agent_proposal": "Provide operations agents with automatically generated after-call note drafts that they must review and can edit before submission. Reduce average note completion time from 10 to 5 minutes per call, including review time. Evaluate whether AI-generated drafts achieve this target while maintaining note accuracy and mandatory agent review."
+          }
+        },
+        {
+          "case_id": "8ec8e84a-812a-4ba2-9c87-95e3f663d457",
+          "version": 7,
+          "created_at": "2026-12-13 08:45:39",
+          "kind": "decision",
+          "actor": "codex",
+          "text": "The recorded stakeholder requirements disagree. The reviewer must resolve the conflict.",
+          "category": "feature",
+          "next_step": "draft_prd",
+          "assessment": {
+            "category": "feature",
+            "next_step": "draft_prd",
+            "rationale": "The recorded stakeholder requirements disagree. The reviewer must resolve the conflict.",
+            "evidence": [
+              1,
+              3,
+              6
+            ],
+            "missing": [],
+            "question": null,
+            "model_review": {
+              "related": [],
+              "proposed": {
+                "kind": "draft",
+                "category": "feature",
+                "rationale": "The recorded stakeholder requirements disagree. The reviewer must resolve the conflict.",
+                "message_ids": [
+                  1,
+                  3,
+                  6
+                ],
+                "evidence_ids": [
+                  "E1"
+                ],
+                "missing": [
+                  "Reviewer resolution of Sam\u2019s 5-minute target versus Lee\u2019s 3-minute target."
+                ],
+                "candidate": null,
+                "question": null,
+                "proposal": "Provide operations agents with automatically drafted after-call notes that require agent review before finalization. Measure total note completion time, including review, against the current 10-minute baseline. Route Sam\u2019s 5-minute target and Lee\u2019s 3-minute target to the reviewer for resolution before finalizing acceptance criteria."
+              },
+              "tool_evidence": {
+                "E1": {
+                  "tool": "knowledge",
+                  "result": []
+                }
+              },
+              "steps": [
+                {
+                  "action": "draft",
+                  "evidence": [
+                    "E1"
+                  ],
+                  "elapsed_ms": 9676,
+                  "usage": {
+                    "input_tokens": 11629,
+                    "cached_input_tokens": 0,
+                    "cache_write_input_tokens": 0,
+                    "output_tokens": 161,
+                    "reasoning_output_tokens": 0
+                  }
+                }
+              ],
+              "proposal": "Provide operations agents with automatically drafted after-call notes that require agent review before finalization. Measure total note completion time, including review, against the current 10-minute baseline. Route Sam\u2019s 5-minute target and Lee\u2019s 3-minute target to the reviewer for resolution before finalizing acceptance criteria.",
+              "before_conflict_routing": {
+                "kind": "draft",
+                "category": "feature",
+                "rationale": "Automated after-call note drafting is a new capability. Sam and Lee proposed conflicting time targets, so the reviewer must resolve the target while preserving mandatory agent review.",
+                "message_ids": [
+                  1,
+                  3,
+                  6
+                ],
+                "evidence_ids": [
+                  "E1"
+                ],
+                "missing": [
+                  "Reviewer resolution of Sam\u2019s 5-minute target versus Lee\u2019s 3-minute target."
+                ],
+                "candidate": null,
+                "question": null,
+                "proposal": "Provide operations agents with automatically drafted after-call notes that require agent review before finalization. Measure total note completion time, including review, against the current 10-minute baseline. Route Sam\u2019s 5-minute target and Lee\u2019s 3-minute target to the reviewer for resolution before finalizing acceptance criteria."
+              }
+            }
+          }
+        },
+        {
+          "case_id": "8ec8e84a-812a-4ba2-9c87-95e3f663d457",
+          "version": 8,
+          "created_at": "2026-12-13 08:45:39",
+          "kind": "prd",
+          "actor": "product",
+          "text": "Resolve conflicting requirements: target",
+          "category": "feature",
+          "next_step": "resolve_conflict",
+          "prd": {
+            "revision": 2,
+            "request": "We need AI to improve agent productivity.",
+            "problem": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts.",
+            "users": [
+              "agent",
+              "agents"
+            ],
+            "sources": [
+              {
+                "version": 1,
+                "actor": "Sam",
+                "text": "We need AI to improve agent productivity."
+              },
+              {
+                "version": 3,
+                "actor": "Sam",
+                "text": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts."
+              },
+              {
+                "version": 6,
+                "actor": "Lee",
+                "text": "Target 3 minutes."
+              }
+            ],
+            "decisions": [],
+            "conflicts": {
+              "target": {
+                "5 minutes": [
+                  3
+                ],
+                "3 minutes": [
+                  6
+                ]
+              }
+            },
+            "open_questions": [],
+            "baseline": "10 minutes",
+            "target": null,
+            "proposed_solution": "Provide an editable note draft with a manual entry fallback.",
+            "acceptance_criteria": [
+              "Users can complete the workflow manually when assistance is unavailable.",
+              "A user can review and change suggested content before saving.",
+              "Users must review drafts."
+            ],
+            "alternatives": [
+              "Pilot a reusable template without AI.",
+              "Simplify the manual process."
+            ],
+            "dependencies_to_verify": [
+              "Existing workflow capabilities",
+              "Access to baseline and pilot metrics"
+            ],
+            "edge_cases": [
+              "Missing input",
+              "Interrupted sessions",
+              "Assistance unavailable"
+            ]
+          }
+        },
+        {
+          "case_id": "8ec8e84a-812a-4ba2-9c87-95e3f663d457",
+          "version": 9,
+          "created_at": "2026-12-13 08:45:39",
+          "kind": "prd",
+          "actor": "Reviewer",
+          "text": "PRD revision 3 is ready for review.",
+          "category": "feature",
+          "next_step": "await_approval",
+          "prd": {
+            "revision": 3,
+            "request": "We need AI to improve agent productivity.",
+            "problem": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts.",
+            "users": [
+              "agent",
+              "agents"
+            ],
+            "sources": [
+              {
+                "version": 1,
+                "actor": "Sam",
+                "text": "We need AI to improve agent productivity."
+              },
+              {
+                "version": 3,
+                "actor": "Sam",
+                "text": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts."
+              },
+              {
+                "version": 6,
+                "actor": "Lee",
+                "text": "Target 3 minutes."
+              }
+            ],
+            "decisions": [
+              {
+                "actor": "Reviewer",
+                "version": 8,
+                "field": "target",
+                "value": "5 minutes",
+                "reason": "Keep the requester-approved pilot target.",
+                "options": {
+                  "5 minutes": [
+                    3
+                  ],
+                  "3 minutes": [
+                    6
+                  ]
+                }
+              }
+            ],
+            "conflicts": {},
+            "open_questions": [],
+            "baseline": "10 minutes",
+            "target": "5 minutes",
+            "proposed_solution": "Provide an editable note draft with a manual entry fallback.",
+            "acceptance_criteria": [
+              "Users can complete the workflow manually when assistance is unavailable.",
+              "A user can review and change suggested content before saving.",
+              "Users must review drafts.",
+              "Compare the same workflow for the same user group against 10 minutes. Report whether the pilot reached 5 minutes."
+            ],
+            "alternatives": [
+              "Pilot a reusable template without AI.",
+              "Simplify the manual process."
+            ],
+            "dependencies_to_verify": [
+              "Existing workflow capabilities",
+              "Access to baseline and pilot metrics"
+            ],
+            "edge_cases": [
+              "Missing input",
+              "Interrupted sessions",
+              "Assistance unavailable"
+            ]
+          }
+        },
+        {
+          "case_id": "8ec8e84a-812a-4ba2-9c87-95e3f663d457",
+          "version": 10,
+          "created_at": "2026-12-13 08:45:39",
+          "kind": "approval",
+          "actor": "Reviewer",
+          "text": "Approved revision 3 and created local tickets.",
+          "category": "feature",
+          "next_step": "track_tickets",
+          "approval": {
+            "prd_version": 9,
+            "revision": 3,
+            "tickets": [
+              {
+                "id": "8ec8e84a-812a-4ba2-9c87-95e3f663d457-3-1",
+                "revision": 3,
+                "status": "open",
+                "title": "Implement pilot",
+                "description": "Provide an editable note draft with a manual entry fallback.",
+                "acceptance_criteria": [
+                  "Users can complete the workflow manually when assistance is unavailable.",
+                  "A user can review and change suggested content before saving.",
+                  "Users must review drafts."
+                ]
+              },
+              {
+                "id": "8ec8e84a-812a-4ba2-9c87-95e3f663d457-3-2",
+                "revision": 3,
+                "status": "open",
+                "title": "Measure pilot outcome",
+                "description": "Operations agents spend 10 minutes on manual after-call notes. Target 5 minutes. Agents must review drafts.",
+                "acceptance_criteria": [
+                  "Compare the same workflow for the same user group against 10 minutes. Report whether the pilot reached 5 minutes."
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
